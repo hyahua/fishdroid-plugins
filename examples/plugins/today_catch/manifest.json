@@ -1,0 +1,42 @@
+{
+  "api_version": 3,
+  "id": "today_catch",
+  "name": "今日鱼获",
+  "version": "1.0.0",
+  "min_core_version": "5.32.0",
+  "scope": "hybrid",
+  "mode": "enhance",
+  "events": [
+    "on_timer",
+    "on_ocr",
+    "on_command",
+    "on_panel"
+  ],
+  "permissions": [
+    "read_profile",
+    "read_images",
+    "shared_ocr",
+    "background_task",
+    "send_image",
+    "send_private",
+    "panel",
+    "reply",
+    "custom_page"
+  ],
+  "commands": [
+    "/今日鱼获",
+    "/鱼获",
+    "/昨日鱼获",
+    "/鱼获周报"
+  ],
+  "aliases": {
+    "今日鱼获": "/今日鱼获",
+    "昨日鱼获": "/昨日鱼获",
+    "鱼获周报": "/鱼获周报"
+  },
+  "storage": "persistent",
+  "interval": 60,
+  "conflicts": [
+    "fish_report"
+  ]
+}

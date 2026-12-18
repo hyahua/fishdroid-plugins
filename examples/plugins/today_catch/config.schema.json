@@ -1,0 +1,53 @@
+{
+  "style": {
+    "type": "select",
+    "label": "海报样式（独立页面可预览）",
+    "default": "落日海湾",
+    "options": [
+      "落日海湾",
+      "月下锦鲤",
+      "像素渔场",
+      "深海声呐"
+    ]
+  },
+  "nickname": {
+    "type": "string",
+    "label": "游戏昵称（建议填写，留空取群名片或 QQ 昵称）",
+    "default": ""
+  },
+  "aliases": {
+    "type": "string",
+    "label": "其他游戏昵称，用逗号分隔",
+    "default": ""
+  },
+  "reply_image": {
+    "type": "boolean",
+    "label": "查询后在原群回复图片",
+    "default": true
+  },
+  "daily": {
+    "type": "boolean",
+    "label": "自动生成日报",
+    "default": false
+  },
+  "hour": {
+    "type": "integer",
+    "label": "日报截止小时（北京时间）",
+    "min": 0,
+    "max": 23,
+    "default": 7
+  },
+  "push": {
+    "type": "boolean",
+    "label": "日报私聊管理员（需同时开启日报）",
+    "default": false
+  },
+  "keep_days": {
+    "type": "integer",
+    "scope": "global",
+    "label": "海报保留天数",
+    "default": 7,
+    "min": 1,
+    "max": 90
+  }
+}
