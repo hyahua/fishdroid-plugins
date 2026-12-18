@@ -2,6 +2,45 @@
   "schema_version": 1,
   "plugins": [
     {
+      "id": "poetry_offering",
+      "name": "诗词献祭",
+      "version": "1.0.1",
+      "api_version": 4,
+      "min_core_version": "6.1.0",
+      "scope": "hybrid",
+      "mode": "enhance",
+      "storage": "persistent",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "events": [
+        "before_offering",
+        "on_start",
+        "on_panel"
+      ],
+      "permissions": [
+        "control_offering",
+        "panel"
+      ],
+      "custom_api": {
+        "needs_alternative": {
+          "event": "before_offering",
+          "filter": true,
+          "all": [
+            [
+              "data.threshold_fallback",
+              "eq",
+              true
+            ]
+          ]
+        }
+      },
+      "size": 12977,
+      "sha256": "60873448c5e957cb1da76140d93cc0da21cbbb00465b18d8f9c99620e0fd86d0",
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/poetry_offering.zip"
+    },
+    {
       "api_version": 4,
       "min_core_version": "6.0.0",
       "version": "1.2.2",

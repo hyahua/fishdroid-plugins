@@ -1,0 +1,36 @@
+{
+  "id": "poetry_offering",
+  "name": "诗词献祭",
+  "version": "1.0.1",
+  "api_version": 4,
+  "min_core_version": "6.1.0",
+  "scope": "hybrid",
+  "mode": "enhance",
+  "storage": "persistent",
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "events": [
+    "before_offering",
+    "on_start",
+    "on_panel"
+  ],
+  "permissions": [
+    "control_offering",
+    "panel"
+  ],
+  "custom_api": {
+    "needs_alternative": {
+      "event": "before_offering",
+      "filter": true,
+      "all": [
+        [
+          "data.threshold_fallback",
+          "eq",
+          true
+        ]
+      ]
+    }
+  }
+}
