@@ -1,0 +1,40 @@
+{
+  "api_version": 2,
+  "min_core_version": "5.31.0",
+  "version": "1.1.1",
+  "name": "今日鱼获·完整版",
+  "id": "fish_report",
+  "scope": "hybrid",
+  "mode": "enhance",
+  "events": [
+    "on_image",
+    "on_command",
+    "on_timer",
+    "on_panel"
+  ],
+  "commands": [
+    "/今日鱼获",
+    "/鱼获",
+    "/鱼获统计",
+    "/昨日鱼获",
+    "/鱼获周报"
+  ],
+  "permissions": [
+    "read_images",
+    "read_profile",
+    "background_task",
+    "panel",
+    "reply",
+    "send_image",
+    "send_private"
+  ],
+  "storage": "persistent",
+  "interval": 60,
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "conflicts": [
+    "today_catch"
+  ]
+}

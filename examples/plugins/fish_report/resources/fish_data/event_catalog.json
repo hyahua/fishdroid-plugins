@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "events": {
+    "光之巨人石像": {
+      "min_length": 6,
+      "max_length": 6,
+      "observed_lengths": [
+        6
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "光合作用": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "创世本纪·扉页": {
+      "min_length": 7,
+      "max_length": 7,
+      "observed_lengths": [
+        7
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "双生鲤": {
+      "min_length": 3,
+      "max_length": 3,
+      "observed_lengths": [
+        3
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "咸鱼仙人": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "垃圾虫": {
+      "min_length": 3,
+      "max_length": 3,
+      "observed_lengths": [
+        3
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "大狐狸!": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "尸体": {
+      "min_length": 2,
+      "max_length": 2,
+      "observed_lengths": [
+        2
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "幽光水母": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "强欲之壶": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "挂底": {
+      "min_length": 2,
+      "max_length": 2,
+      "observed_lengths": [
+        2
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "昏睡红茶": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "河神": {
+      "min_length": 2,
+      "max_length": 2,
+      "observed_lengths": [
+        2
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "海妖": {
+      "min_length": 2,
+      "max_length": 2,
+      "observed_lengths": [
+        2
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "海市蜃楼": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "海底钟摆": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "翡翠宝箱": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "醋影千年": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "银宝箱": {
+      "min_length": 3,
+      "max_length": 3,
+      "observed_lengths": [
+        3
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "锦鳞信使": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "长脚·罗特斯": {
+      "min_length": 6,
+      "max_length": 6,
+      "observed_lengths": [
+        6
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "雷米特杯": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "雾中低语": {
+      "min_length": 4,
+      "max_length": 4,
+      "observed_lengths": [
+        4
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    },
+    "鲲": {
+      "min_length": 1,
+      "max_length": 1,
+      "observed_lengths": [
+        1
+      ],
+      "observations": 1,
+      "last_seen_at": ""
+    }
+  }
+}

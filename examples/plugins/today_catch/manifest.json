@@ -1,8 +1,8 @@
 {
   "api_version": 3,
   "id": "today_catch",
-  "name": "今日鱼获",
-  "version": "1.1.0",
+  "name": "今日鱼获·轻量版",
+  "version": "1.1.1",
   "min_core_version": "5.32.0",
   "scope": "hybrid",
   "mode": "enhance",
