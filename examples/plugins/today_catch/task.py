@@ -123,7 +123,16 @@ def report(c, db, home):
         style = c["job"].get("style") or opt["style"]
         name = opt["nickname"].strip() or p["nickname"] or uid[-4:]
         path = folder/f"catch_{time.time_ns()}_{uid[-4:]}.png"
-        render(path,style,title,name,start,end,fish,gold,xp)
+        if style.startswith("原版"):
+            from classic.poster import save
+            from classic.fish_stats import ReportSummary, FishAggregate
+            from collections import Counter
+            counts = Counter((n,g) for n,g,_ in fish)
+            info = ReportSummary(start,end,fish=[FishAggregate(n,g,None,k) for (n,g),k in counts.items()],
+                                 coins_earned=gold,experience_earned=xp)
+            save(info,path,title,name,style)
+        else:
+            render(path,style,title,name,start,end,fish,gold,xp)
         notes.append(f"{name} · {style} · {len(fish)} 条 · 金币 {gold}")
         if reply:
             deliveries.append(dict(to="reply", image=path.name))

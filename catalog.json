@@ -5,7 +5,7 @@
       "api_version": 3,
       "id": "today_catch",
       "name": "今日鱼获",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "min_core_version": "5.32.0",
       "scope": "hybrid",
       "mode": "enhance",
@@ -30,7 +30,8 @@
         "/今日鱼获",
         "/鱼获",
         "/昨日鱼获",
-        "/鱼获周报"
+        "/鱼获周报",
+        "/鱼获统计"
       ],
       "aliases": {
         "今日鱼获": "/今日鱼获",
@@ -42,8 +43,8 @@
       "conflicts": [
         "fish_report"
       ],
-      "size": 59568,
-      "sha256": "a48e501bff6db3c2c7dd978413aa9c0235e4530303bb593914ed85730a12e54f",
+      "size": 1354655,
+      "sha256": "0c1e86f6aeff4481c8a88a38d12793f68dd2f50845bc1d5173c270af48149717",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip"
     },
     {
