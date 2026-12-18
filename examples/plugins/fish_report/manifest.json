@@ -1,7 +1,7 @@
 {
   "api_version": 4,
   "min_core_version": "6.0.0",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "name": "今日鱼获·完整版",
   "id": "fish_report",
   "scope": "hybrid",
@@ -12,7 +12,9 @@
     "on_timer",
     "on_panel",
     "on_action",
-    "on_query"
+    "on_query",
+    "after_reel",
+    "after_cast"
   ],
   "commands": [
     "/今日鱼获",
@@ -56,5 +58,10 @@
     "今日鱼获": "/今日鱼获",
     "昨日鱼获": "/昨日鱼获",
     "鱼获周报": "/鱼获周报"
+  },
+  "image_filter": {
+    "group": "B",
+    "window": "reel_to_cast",
+    "enabled_setting": "auto_ocr"
   }
 }

@@ -3116,6 +3116,10 @@ def _settlement_reward_amount(line: OcrLine) -> int | None:
         return None
     if any(marker in compact for marker in ('评分', '尺寸', '道具', '当前体力')):
         return None
+    # RapidOCR may return the whole breakdown as a single word.
+    arrow = re.fullmatch(r'(?:.*[%％])?[→➜](\d{1,9})', compact)
+    if arrow:
+        return int(arrow[1])
     groups = _reward_number_groups(line)
     if not groups:
         return None
@@ -3137,7 +3141,8 @@ def _classify_reward_label(line: OcrLine) -> str:
         return ''
     embedded = (
         ('合计' in compact or '%' in compact)
-        and any(value > 0 for _, _, value in _reward_number_groups(line))
+        and (any(value > 0 for _, _, value in _reward_number_groups(line))
+             or re.match(r'^(?:经验|金币)\d{1,9}[+\-]', compact))
     )
     if re.fullmatch(r'经验\d{0,9}', compact) or (
         compact.startswith('经验') and embedded
@@ -3175,8 +3180,8 @@ def _final_reward_amount(
             line.y
             for line in lines
             if line is not label
-            and line.y > label.y
-            and _is_event_reward_label(line)
+            and line.y > label.y + 14
+            and (_is_event_reward_label(line) or _classify_reward_label(line))
         ),
         default=region_bottom + 150,
     )

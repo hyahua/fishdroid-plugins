@@ -1,4 +1,4 @@
-"""FishReport API 2 task. This file runs only in the background process."""
+"""FishReport API 4 task. This file runs only in the background process."""
 import hashlib
 import time
 import re
@@ -57,7 +57,12 @@ class SharedOcr:
 
 
 def scan(c, home):
+    import os
+    # The isolated worker has a per-process address-space limit on Linux.
+    for key in ("OPENBLAS_NUM_THREADS","OMP_NUM_THREADS","MKL_NUM_THREADS"):
+        os.environ[key]="1"
     from app import fish_vision as v
+    v.cv2.setNumThreads(1)
     d=c["data"]
     sha=d["sha256"]
     src=Path(c["image"])
@@ -68,9 +73,8 @@ def scan(c, home):
     when=datetime.fromtimestamp(d["timestamp"],SHANGHAI_TZ)
     aliases=Path(c["resources"])/"fish_data"
     candidates={}
-    for uid in d["targets"]:
-        profile=c["profiles"].get(uid)
-        if profile and profile["settings"]["auto_ocr"]:
+    for uid,profile in c["profiles"].items():
+        if d["group"] in profile["cards"] and profile["settings"]["auto_ocr"]:
             for n in names(profile,d["group"]):
                 token=v.compact_nickname(n)
                 if token:candidates.setdefault(token,{})[uid]=n
@@ -80,8 +84,10 @@ def scan(c, home):
     image,_=v.canonicalize_image(src,cache,sha)
     lines,text=v.ocr_image_tiled(image,ocr,cache/"base")
     if v.is_non_result_screenshot(text):return "跳过非结算图"
-    lines+=v.ocr_score_nickname_regions(image,lines,ocr,cache/"names")
     present={v.compact_nickname(l.text) for l in lines}
+    if not present.intersection(candidates) or len(candidates)>1:
+        present.update(v.compact_nickname(l.text) for l in
+                       v.ocr_score_nickname_regions(image,lines,ocr,cache/"names"))
     def anywhere(n):
         return any(n in t for t in present)
     matched={}
@@ -94,6 +100,8 @@ def scan(c, home):
 
     results=[]
     for uid,name in matched.items():
+        if uid not in c["job"]["targets"]:
+            return "该昵称不属于本次收竿的账号，已跳过"
         db=FishStatsStore(home/(uid+".sqlite3"))
         if db.image_status(sha)=="done":
             results.append(uid[-4:]+" 已统计")
@@ -113,12 +121,27 @@ def scan(c, home):
 
 
 def run(c):
+    from poster_support import run_checked
+    return run_checked(_run, c)
+
+
+def _run(c):
     home=Path(c["storage"])
     kind=c["job"]["kind"]
     if kind=="image":
-        msg=c["data"]["sha256"][:10]+" · "+scan(c,home)
+        try:
+            msg=scan(c,home)
+        except Exception as exc:
+            detail=(" "+str(exc.name or "")[:50]) if isinstance(exc,ImportError) else ""
+            msg="群 B 结算识别失败 · "+type(exc).__name__+detail
+            if isinstance(exc,MemoryError):
+                msg+=" · OCR 内存不足"
+            return dict(panel=msg,log=msg)
         return dict(panel=msg,log=msg)
     now=datetime.fromtimestamp(c["time"],SHANGHAI_TZ)
+    if kind=="daily":
+        # Use the scheduled hour even if image tasks delayed the queue.
+        now=datetime.fromtimestamp((c["job"]["hour"]-8)*3600, SHANGHAI_TZ)
     reports=home/"reports"
     reports.mkdir(exist_ok=True)
     cutoff=time.time()-86400*c["settings"]["keep_days"]
@@ -140,11 +163,17 @@ def run(c):
             start=end-timedelta(days=1)
         elif kind=="week":start-=timedelta(days=6)
         elif kind=="yesterday":start,end=start-timedelta(days=1),start
-        info=db.summary(start,end)
+        # Stored dates have second precision and the upper bound is exclusive.
+        until=end.replace(microsecond=0)+timedelta(seconds=1) if kind in ("today","week") else end
+        info=db.summary(start,until)
         reply=c["event"]=="on_command" and opt["reply_image"]
         if not info.has_records:
             messages.append(name+" · "+title+"暂无有效结算图")
-            if reply:deliver.append(dict(to="reply",text=title+"暂无有效结算图"))
+            if reply:
+                from poster_support import empty_report
+                path=reports/f"{uid}_{kind}_{time.time_ns()}.png"
+                empty_report(path,title,name,start,end,opt["auto_ocr"],c["job"].get("check_group"))
+                deliver.append(dict(to="reply",image=path.name))
             continue
         from app.fish_report import render_poster_pages
         filename=f"{uid}_{kind}_{end:%Y%m%d_%H%M}.png" if kind=="daily" else f"{uid}_{kind}_{time.time_ns()}.png"
@@ -159,7 +188,11 @@ def run(c):
             _save_compact_png(poster,path)
         else:
             from artwork import render
-            fish=[(f.fish_name,f.rarity,f.count) for f in info.fish for _ in range(f.count)]
+            from collections import Counter
+            counts=Counter()
+            for f in info.fish:
+                counts[f.fish_name,f.rarity]+=f.count
+            fish=[(n,r,k) for (n,r),k in counts.items() for _ in range(k)]
             render(path,style,title,name,start,end,fish,info.coins_earned,info.experience_earned)
         messages.append(f"{name} · {title} {info.fish_count} 条，金币 {info.coins_earned}")
         if reply:deliver.append(dict(to="reply",image=filename))

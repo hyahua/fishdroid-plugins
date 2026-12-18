@@ -25,13 +25,13 @@
   },
   "auto_ocr": {
     "type": "boolean",
-    "label": "识别游戏机器人图片",
+    "label": "仅识别群 B 成功收竿后至下次抛竿前的机器人图片",
     "default": true
   },
   "reply_image": {
     "type": "boolean",
-    "label": "查询后在原群回复图片",
-    "default": false
+    "label": "查询后在原群回复图片（关闭后只在面板生成）",
+    "default": true
   },
   "daily": {
     "type": "boolean",
@@ -57,5 +57,10 @@
     "default": 7,
     "min": 1,
     "max": 90
+  },
+  "result_group_b": {
+    "type": "string",
+    "label": "结算群 B 群号（旧本体必填，多账号可分别设置）",
+    "default": ""
   }
 }

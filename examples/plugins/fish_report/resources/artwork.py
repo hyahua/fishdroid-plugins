@@ -1,4 +1,4 @@
-"""Four procedurally drawn themes. System fonts only."""
+"""Four procedurally drawn themes. System fonts with an offline fallback."""
 from PIL import Image, ImageDraw, ImageFont
 from math import sin, cos, pi
 from collections import Counter
@@ -10,13 +10,8 @@ THEMES = ["落日海湾","月下锦鲤","像素渔场","深海声呐"]
 
 @lru_cache(maxsize=80)
 def font(size, face):
-    for f in [face, "msyh.ttc", "/system/fonts/NotoSansCJK-Regular.ttc",
-              "/system/fonts/NotoSansSC-Regular.otf","/system/fonts/NotoSansCJK-VF.ttc"]:
-        try:
-            return ImageFont.truetype(f,size)
-        except OSError:
-            pass
-    raise OSError("Chinese font required")
+    from poster_support import chinese_font
+    return chinese_font(size, face, "msyh.ttc")
 
 
 def render(path,style,title,name,start,end,fish,gold,xp):

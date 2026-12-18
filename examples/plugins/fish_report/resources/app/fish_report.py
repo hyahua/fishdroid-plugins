@@ -45,9 +45,8 @@ def _font(
         path = FONT_DISPLAY
     else:
         path = FONT_BOLD if bold and FONT_BOLD.exists() else FONT_REGULAR
-    if path.exists():
-        return ImageFont.truetype(str(path), size)
-    return ImageFont.load_default(size=size)
+    from poster_support import chinese_font
+    return chinese_font(size, path)
 
 
 def period_text(start_at: datetime, end_at: datetime) -> str:

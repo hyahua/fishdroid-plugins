@@ -49,11 +49,8 @@ def _font(
         path = FONT_DISPLAY
     else:
         path = FONT_BOLD if bold and FONT_BOLD.exists() else FONT_REGULAR
-    if path.exists():
-        return ImageFont.truetype(str(path), size)
-    for alt in ("/system/fonts/NotoSansCJK-Regular.ttc","/system/fonts/NotoSansSC-Regular.otf"):
-        if Path(alt).exists():return ImageFont.truetype(alt,size)
-    return ImageFont.load_default(size=size)
+    from poster_support import chinese_font
+    return chinese_font(size, path)
 
 
 def _fit_font(
