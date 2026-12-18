@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "api_version": 3,
+      "id": "daily_board",
+      "name": "钓鱼简报",
+      "version": "1.0.0",
+      "min_core_version": "5.32.0",
+      "scope": "hybrid",
+      "mode": "enhance",
+      "permissions": [
+        "panel",
+        "custom_page",
+        "widget",
+        "read_stats",
+        "reply"
+      ],
+      "events": [
+        "on_timer",
+        "on_command",
+        "on_panel"
+      ],
+      "commands": [
+        "/简报"
+      ],
+      "aliases": {
+        "钓鱼简报": "/简报"
+      },
+      "interval": 60,
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/daily_board.zip",
+      "sha256": "e170f8ae3077c8050a643072328c18d87f0fd5a6bf819b7144b7d1efec75a529",
+      "size": 1480
+    },
+    {
+      "id": "hello_fish",
+      "name": "问候指令",
+      "scope": "account",
+      "api_version": 1,
+      "version": "1.0.0",
+      "mode": "enhance",
+      "events": [
+        "on_command"
+      ],
+      "permissions": [
+        "reply"
+      ],
+      "commands": [
+        "/问好"
+      ],
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/hello_fish.zip",
+      "sha256": "126f4deb34ec4d942eb5882dac52246eec9778f7aff643d78e78c6f71431f903",
+      "size": 885,
+      "min_core_version": "5.30.0"
+    },
+    {
+      "id": "income_sum",
+      "name": "今日收益合计",
+      "scope": "global",
+      "api_version": 1,
+      "version": "1.0.0",
+      "mode": "observe",
+      "events": [
+        "on_timer"
+      ],
+      "permissions": [
+        "read_stats"
+      ],
+      "commands": [],
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/income_sum.zip",
+      "sha256": "9fff01ba25d119e988944b92f073c2f6df847c8d95e752a7e6aae56ff5cf76ca",
+      "size": 723,
+      "min_core_version": "5.30.0"
+    },
+    {
+      "id": "item_preview",
+      "name": "道具计划预览",
+      "scope": "hybrid",
+      "api_version": 1,
+      "version": "1.0.0",
+      "mode": "enhance",
+      "events": [
+        "before_item_plan"
+      ],
+      "permissions": [
+        "use_item"
+      ],
+      "commands": [],
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/item_preview.zip",
+      "sha256": "1a1f3a68d37b810b0047eeaa6a25339340c238b0a4d70d0527f6b2a25d0048e8",
+      "size": 1071,
+      "min_core_version": "5.30.0"
+    }
+  ]
+}

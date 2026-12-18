@@ -1,2 +1,24 @@
-# fishdroid-plugins
-FishDroid 插件目录、签名下载、示例源码与开发指南
+# FishDroid 插件仓库
+
+这里提供 [FishDroid](https://github.com/hyahua/fishdroid) 的签名插件、示例源码和[开发指南](docs/插件开发指南.md)。PC 和安卓共用插件包。
+
+| 插件源码 | 最低主程序版本 | 用法 | 安装包 |
+| --- | --- | --- | --- |
+| [钓鱼简报](examples/plugins/daily_board/) | 5.32.0 | 发送 `/简报` 或 `钓鱼简报`，在总览查看收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/daily_board.zip) |
+| [问候指令](examples/plugins/hello_fish/) | 5.30.0 | 配置回复文字，发送 `/问好` 测试 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/hello_fish.zip) |
+| [今日收益合计](examples/plugins/income_sum/) | 5.30.0 | 每分钟在插件日志显示授权账号的收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/income_sum.zip) |
+| [道具计划预览](examples/plugins/item_preview/) | 5.30.0 | 查看普通道具计划，默认只记录。开启跳过 25 会更改计划 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/item_preview.zip) |
+
+## 安装
+
+1. 下载表格中对应的 ZIP，保留压缩包原样。
+2. 打开控制台的「插件」，选择本地安装，核对签名、权限和版本。
+3. 选择授权账号和群，保存后启用。首次使用可以先试问候指令。
+
+插件能够执行 Python 代码，请只安装可信来源的包。提交问题时请删除账号、令牌和消息中的个人信息。
+
+## 开发和分发
+
+[插件索引](catalog.json) 列出清单、下载地址、字节数和 SHA-256 摘要。安装前还应由客户端验证包内签名。修改示例后需换用自己的插件 ID，移除失效的 manifest.sig，并按开发指南在本机核准测试。
+
+提交新插件请附源码、权限说明、支持版本和模拟测试结果。请勿提交密钥、真实配置、聊天记录或未经授权的资源。
