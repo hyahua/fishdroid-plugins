@@ -2,9 +2,9 @@
   "schema_version": 1,
   "plugins": [
     {
-      "api_version": 2,
-      "min_core_version": "5.31.0",
-      "version": "1.1.1",
+      "api_version": 4,
+      "min_core_version": "6.0.0",
+      "version": "1.2.0",
       "name": "今日鱼获·完整版",
       "id": "fish_report",
       "scope": "hybrid",
@@ -13,7 +13,9 @@
         "on_image",
         "on_command",
         "on_timer",
-        "on_panel"
+        "on_panel",
+        "on_action",
+        "on_query"
       ],
       "commands": [
         "/今日鱼获",
@@ -29,7 +31,10 @@
         "panel",
         "reply",
         "send_image",
-        "send_private"
+        "send_private",
+        "shared_ocr",
+        "query_record",
+        "write_settings"
       ],
       "storage": "persistent",
       "interval": 60,
@@ -40,23 +45,40 @@
       "conflicts": [
         "today_catch"
       ],
-      "size": 1953114,
-      "sha256": "12140c8bea7b221cde746fd1502445fcd291acdda5f5b51a5c73811ccd825ad4",
+      "actions": {
+        "identify": {
+          "label": "自动对应",
+          "query": "record",
+          "write": [
+            "nickname"
+          ],
+          "hint": "按账号识别记录图昵称，只填写空值，已有昵称不覆盖。"
+        }
+      },
+      "aliases": {
+        "今日鱼获": "/今日鱼获",
+        "昨日鱼获": "/昨日鱼获",
+        "鱼获周报": "/鱼获周报"
+      },
+      "size": 1954177,
+      "sha256": "64a34b121c7208d2b7815de3c57410a76bfdc9b4845e21e849c627e5a8572a24",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip"
     },
     {
-      "api_version": 3,
+      "api_version": 4,
       "id": "today_catch",
       "name": "今日鱼获·轻量版",
-      "version": "1.1.1",
-      "min_core_version": "5.32.0",
+      "version": "1.2.0",
+      "min_core_version": "6.0.0",
       "scope": "hybrid",
       "mode": "enhance",
       "events": [
         "on_timer",
         "on_ocr",
         "on_command",
-        "on_panel"
+        "on_panel",
+        "on_action",
+        "on_query"
       ],
       "permissions": [
         "read_profile",
@@ -67,7 +89,9 @@
         "send_private",
         "panel",
         "reply",
-        "custom_page"
+        "custom_page",
+        "query_record",
+        "write_settings"
       ],
       "commands": [
         "/今日鱼获",
@@ -86,9 +110,62 @@
       "conflicts": [
         "fish_report"
       ],
-      "size": 1354669,
-      "sha256": "c45081fcb9fbeeab6fa8f8a5e6b422b678d85545b54cc557497ebb2c6e70c666",
+      "actions": {
+        "identify": {
+          "label": "自动对应",
+          "query": "record",
+          "write": [
+            "nickname"
+          ],
+          "hint": "按账号识别记录图昵称，只填写空值，已有昵称不覆盖。"
+        }
+      },
+      "size": 1355681,
+      "sha256": "065def0c3e24f02b47e5e103131a8d6cd4b10c0488b6a2c703d19a53871f3ee5",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip"
+    },
+    {
+      "id": "strategy_demo",
+      "name": "抛收竿策略示例",
+      "version": "1.0.0",
+      "min_core_version": "6.0.0",
+      "api_version": 4,
+      "scope": "account",
+      "mode": "takeover",
+      "permissions": [
+        "control_reel",
+        "control_mode",
+        "control_recovery"
+      ],
+      "events": [
+        "on_decide"
+      ],
+      "providers": {
+        "fast": {
+          "feature": "reel",
+          "label": "直接收竿"
+        },
+        "timed": {
+          "feature": "reel",
+          "label": "短延时收竿"
+        },
+        "plain": {
+          "feature": "mode",
+          "label": "普通竿模式"
+        },
+        "replace": {
+          "feature": "mode",
+          "label": "仅倒转改用普通竿",
+          "replaces": "invert"
+        },
+        "adaptive": {
+          "feature": "recovery",
+          "label": "按最近咬钩时长调整超时"
+        }
+      },
+      "size": 1308,
+      "sha256": "0b9631caaa299a3a9cb0c55f79a5150ccdd4eaffe823e78f0114c49e326be1b1",
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/strategy_demo.zip"
     },
     {
       "api_version": 3,

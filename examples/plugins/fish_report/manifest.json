@@ -1,7 +1,7 @@
 {
-  "api_version": 2,
-  "min_core_version": "5.31.0",
-  "version": "1.1.1",
+  "api_version": 4,
+  "min_core_version": "6.0.0",
+  "version": "1.2.0",
   "name": "今日鱼获·完整版",
   "id": "fish_report",
   "scope": "hybrid",
@@ -10,7 +10,9 @@
     "on_image",
     "on_command",
     "on_timer",
-    "on_panel"
+    "on_panel",
+    "on_action",
+    "on_query"
   ],
   "commands": [
     "/今日鱼获",
@@ -26,7 +28,10 @@
     "panel",
     "reply",
     "send_image",
-    "send_private"
+    "send_private",
+    "shared_ocr",
+    "query_record",
+    "write_settings"
   ],
   "storage": "persistent",
   "interval": 60,
@@ -36,5 +41,20 @@
   ],
   "conflicts": [
     "today_catch"
-  ]
+  ],
+  "actions": {
+    "identify": {
+      "label": "自动对应",
+      "query": "record",
+      "write": [
+        "nickname"
+      ],
+      "hint": "按账号识别记录图昵称，只填写空值，已有昵称不覆盖。"
+    }
+  },
+  "aliases": {
+    "今日鱼获": "/今日鱼获",
+    "昨日鱼获": "/昨日鱼获",
+    "鱼获周报": "/鱼获周报"
+  }
 }

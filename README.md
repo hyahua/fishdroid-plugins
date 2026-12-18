@@ -4,12 +4,15 @@
 
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
-| [今日鱼获·完整版](examples/plugins/fish_report/) | 5.31.0 | 独立识别、鱼图裁剪、道具及事件，沿用 FishReport 插件数据库 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
-| [今日鱼获·轻量版](examples/plugins/today_catch/) | 5.32.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
+| [今日鱼获·完整版](examples/plugins/fish_report/) | 6.0.0 | 独立识别、鱼图裁剪、道具及事件，沿用 FishReport 插件数据库 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
+| [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
+| [抛收竿策略示例](examples/plugins/strategy_demo/) | 6.0.0 | 直接收竿、短延时、普通竿、替换倒转和动态超时 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/strategy_demo.zip) |
 | [钓鱼简报](examples/plugins/daily_board/) | 5.32.0 | 发送 `/简报` 或 `钓鱼简报`，在总览查看收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/daily_board.zip) |
 | [问候指令](examples/plugins/hello_fish/) | 5.30.0 | 配置回复文字，发送 `/问好` 测试 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/hello_fish.zip) |
 | [今日收益合计](examples/plugins/income_sum/) | 5.30.0 | 每分钟在插件日志显示授权账号的收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/income_sum.zip) |
 | [道具计划预览](examples/plugins/item_preview/) | 5.30.0 | 查看普通道具计划，默认只记录。开启跳过 25 会更改计划 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/item_preview.zip) |
+
+今日鱼获 1.2.0 支持自动对应。升级前请先将主程序更新至 6.0.0，旧版插件下载链接保留在各自说明页。
 
 ## 今日鱼获 · 海报预览
 

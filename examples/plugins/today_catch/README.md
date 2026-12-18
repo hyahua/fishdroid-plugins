@@ -1,3 +1,9 @@
+## 1.2.0 自动对应
+
+请先升级主程序至 6.0.0，安装同一版本类型的插件，在插件设置中选择账号及群 A，确认新增权限并保存启用。点击「自动对应」并确认后，会逐号向游戏机器人查询钓鱼记录，识别成功时只填入空缺的昵称。可随时停止，已发出的查询不会撤回。请核对结果，识别失败时可手动填写。
+
+两个版本都保留原版海报。同一账号请只启用其中一个版本。旧主程序用户可以[下载 1.1.1](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/de73240768bad3173be998305d3859b6fe875329/examples/plugins/today_catch.zip)。
+
 # 今日鱼获·轻量版
 
 [下载签名 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) · 适用 5.32.0 及以上，5.32.1 起可从插件市场安装。
