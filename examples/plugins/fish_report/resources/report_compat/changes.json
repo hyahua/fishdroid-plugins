@@ -831,5 +831,25 @@
         ]
       }
     }
+  },
+  "app/plugins_6_1_1.py": {
+    "hashes": {
+      "73448c00176b72eff87934d88940afbb99834fdd90bd091a97cb480fb25815bb": {
+        "after": "8e43be2c39c67784ec642e059a4e224c14dfeb648139af9753f184d9d96eeccf",
+        "base": "b6dacd2328d9c75daa43c0928d6ae446e31625c49cfb14448299b81e9bf555d0"
+      },
+      "8e43be2c39c67784ec642e059a4e224c14dfeb648139af9753f184d9d96eeccf": {
+        "after": "1f127cc8b2189507ec6aa98ad19b72c92af06d9846b2cd6f272c870fdc54906c",
+        "base": "b5d0fae1cce2a029712fd1747c6ae6b05e54817d5d233fc639e7296534c0ffa7"
+      },
+      "c3de770ecaf1d4cdd46da89467e1fc1966d7111e902705dc58bbc2e87ed5bd69": {
+        "after": "e3c28fcdd97d4ca75399e93adbf802145691ab7b421457cacaeab29fa2bd5fe5",
+        "base": "5975ee706a8a9e2a761747fe4cfa803802fe3e858b0a308834a1e4017b65c32e"
+      },
+      "e3c28fcdd97d4ca75399e93adbf802145691ab7b421457cacaeab29fa2bd5fe5": {
+        "after": "bcbb6601d90f3f11cdaa8a93120e0e9c69b94e5aff48400c56ab57020e4e1a4c",
+        "base": "14e422c265f290205a180d15032c7a42449b1938375a77c4890186041b79c9f2"
+      }
+    }
   }
 }

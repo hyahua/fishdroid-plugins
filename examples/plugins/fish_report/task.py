@@ -217,13 +217,17 @@ def scan(c, home, staged=None):
 
 
 def run(c):
-    if c["job"].get("kind") == "compat":
+    if c["event"] == "on_install" or c["job"].get("kind") == "compat":
         from report_compat.install import apply_request
         try:
             note = apply_request(c)
+            if c["event"] == "on_install":
+                return note
         except Exception as exc:
             detail = str(exc) if type(exc) is ValueError else type(exc).__name__
             note = "适配未完成 · " + detail[:110]
+            if c["event"] == "on_install":
+                return dict(ok=False, changed=False, panel=note)
         return dict(panel=note, log=note)
     from poster_support import run_checked
     result = run_checked(_run, c)

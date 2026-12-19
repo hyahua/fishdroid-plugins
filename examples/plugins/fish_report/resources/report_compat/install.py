@@ -1,4 +1,4 @@
-"""Explicit, reversible FishMeow / FishDroid 6.1.0 compatibility update."""
+"""Opt-in FishMeow / FishDroid 6.1.0 and 6.1.1 group reply adapter."""
 import hashlib
 import json
 import os
@@ -10,6 +10,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 POLICY = "config/all_group_commands.json"
 HOST = ("app/commands.py", "app/plugins_530.py", "anchor-runtime/anchor/onebot.cjs")
+VERSIONED = "app/plugins_6_1_1.py"
+OPTIONS = ("备份并安装", "安装并允许全群回复", "还原备份")
 
 
 def check(condition, reason):
@@ -85,33 +87,50 @@ def read(path):
     return path.read_bytes() if path.exists() else None
 
 
-def install(root, commands, restore=False):
-    check('VERSION = "6.1.0"' in local(root, "app/main.py").read_text("utf8").splitlines(),
-          "只适用于主程序 6.1.0")
+def host_layout(root):
+    lines = local(root, "app/main.py").read_text("utf8").splitlines()
+    version = next((v for v in ("6.1.0", "6.1.1") if f'VERSION = "{v}"' in lines), None)
+    check(version, "只适用于主程序 6.1.0 或 6.1.1")
+    if version == "6.1.1" and "from .plugins_6_1_1 import Plugins, PluginMixin" in lines:
+        return (HOST[0], VERSIONED, HOST[2]), "fish_report_backup_611"
+    check("from .plugins_530 import Plugins, PluginMixin" in lines, "未识别插件入口，未修改本体")
+    return HOST, "fish_report_backup"
+
+
+def install(root, commands, restore=False, *, hook=False):
+    host, directory = host_layout(root)
     tables = json.loads((HERE / "changes.json").read_bytes())
+    if VERSIONED in host:
+        # The release loader imports a versioned module. Leave legacy files alone.
+        standard = tables[HOST[1]]
+        tables[VERSIONED] = {
+            "replacements": standard["replacements"],
+            "versions": {key: {"after": spec["after"],
+                               "edits": standard["versions"][spec["base"]]["edits"]}
+                         for key, spec in tables[VERSIONED]["hashes"].items()}}
     changes = {}
-    backup = local(root, "fish_report_backup")
+    backup = local(root, directory)
     index = local(backup, "backup.json")
     saved = json.loads(index.read_bytes()) if index.exists() else {}
     previous = read(index)
-    check(isinstance(saved, dict) and set(saved) <= set(HOST + (POLICY,)), "备份清单不匹配")
+    check(isinstance(saved, dict) and set(saved) <= set(host + (POLICY,)), "备份清单不匹配")
     if restore:
         if not saved:
-            return "没有本版创建的适配备份"
+            return (False, "没有本版创建的适配备份") if hook else "没有本版创建的适配备份"
         for key, row in saved.items():
             path = local(root, key)
             before = read(local(backup, key)) if row["before"] else None
             check((sha(before) if before is not None else None) == row["before"], "备份损坏或缺失")
-            if key in HOST:
+            if key in host:
                 check(before and digest(before) in tables[key]["versions"], "原文件版本不匹配")
             current = read(path)
             if current != before:
                 check(current and sha(current) == row["after"], "文件已被其他更新修改，停止还原")
                 changes[path] = (current, before)
     else:
-        for key in HOST:
+        for key in host:
             path = local(root, key)
-            check(path.is_file(), "需要 6.1.0 内置锚和完整主程序")
+            check(path.is_file(), "缺少 " + path.name + "，请核对内置锚和核心版本")
             raw = path.read_bytes()
             result = transform(raw, tables[key], path.name)
             if result != raw:
@@ -128,7 +147,8 @@ def install(root, commands, restore=False):
             changes[policy] = (raw, (json.dumps(rules, ensure_ascii=False, indent=2)+"\n").encode())
 
     if not changes:
-        return "已还原适配" if restore else "全群查询与回图适配已安装"
+        note = "已还原适配" if restore else "全群查询与回图适配已安装"
+        return (False, note) if hook else note
     if not restore:
         for path, (old, new) in changes.items():
             key = path.relative_to(root).as_posix()
@@ -136,7 +156,7 @@ def install(root, commands, restore=False):
             dest = local(backup, key)
             if key in saved and saved[key] != row:
                 original = read(dest)
-                check(key in HOST and original and sha(original) == saved[key]["before"]
+                check(key in host and original and sha(original) == saved[key]["before"]
                       and sha(old) == saved[key]["after"]
                       and transform(original, tables[key], path.name) == new,
                       "旧备份与当前版本不同，请先核对")
@@ -162,30 +182,47 @@ def install(root, commands, restore=False):
         if not restore and previous is not None:
             atomic(index, previous)
         raise
-    return ("适配已还原" if restore else "适配已安装") + "，请重启主程序和内置锚"
+    note = "适配已还原" if restore else "适配已安装"
+    if hook:
+        return True, note + "，控制台重启后请重启对应账号的内置锚"
+    return note + "，请重启主程序和内置锚"
 
 
 def apply_request(ctx):
-    action = ctx["job"]["action"]
-    check(ctx.get("event") == "on_start" and not ctx.get("debug") and ctx.get("platform") in
-          ("android", "windows") and action in ("备份并安装", "安装并允许全群回复", "还原备份"), "操作类型不匹配")
+    hook = ctx.get("event") == "on_install" and ctx["job"].get("install_patch") is True
+    check((hook or ctx.get("event") == "on_start") and not ctx.get("debug")
+          and ctx.get("platform") in ("android", "windows"), "操作类型不匹配")
     package = Path(ctx["path"]).resolve()
     root = package.parents[1]
     check(package == local(root, "plugins/" + ctx["sha256"] + ".zip")
           and Path(ctx["storage"]).resolve() == local(root, "plugin-data/fish_report/files"),
           "需要在已安装的完整版中执行")
     row = json.loads(local(root, "plugins/installed.json").read_bytes())["fish_report"]
-    check(row["enabled"] and row["accounts"] and row["mode"] == "enhance"
-          and row["settings"].get("host_compat") == action and row["sha256"] == ctx["sha256"]
+    action = row["settings"].get("host_compat", "保持现状")
+    check(row["enabled"] is (not hook) and row["mode"] == "enhance"
+          and row["sha256"] == ctx["sha256"]
           and sha(package.read_bytes()) == ctx["sha256"], "安装包或启用状态已改变")
     # The host verifies the package signature before it starts the worker.
     with zipfile.ZipFile(package) as z:
         m = json.loads(z.read("manifest.json"))
-        check(m["id"] == "fish_report" and m["version"] == "1.2.6" and "manifest.sig" in z.namelist(),
+        check(m["id"] == "fish_report" and m["version"] == "1.2.7" and "manifest.sig" in z.namelist(),
               "需要官方签名包")
         for file in ("install.py", "changes.json"):
             check(z.read("resources/report_compat/" + file) == (HERE / file).read_bytes(), "适配资源不匹配")
-    message = install(root, m["commands"] + list(m["aliases"]), action == "还原备份")
+    if hook and (action not in OPTIONS or not row["accounts"]):
+        return dict(ok=True, changed=False, panel="未改动本体。需要全群查询时，请选择「安装并允许全群回复」并保存启用")
+    check(row["accounts"] and action in OPTIONS and (hook or ctx["job"].get("action") == action),
+          "全群适配选项已变化")
+    if hook and ctx["platform"] == "android":
+        # A Python-only exec cannot restart Android's shared anchor guard reliably.
+        # Apply the saved choice in on_start after the user enables the plugin.
+        return dict(ok=True, changed=False,
+                    panel="已保留适配选项。请保存启用，若文件有更新，请在收竿后停止并重新启动钓鱼服务")
+    result = install(root, m["commands"] + list(m["aliases"]), action == "还原备份", hook=hook)
+    if hook:
+        changed, message = result
+        return dict(ok=True, changed=changed, panel=message)
+    message = result
     if action != "还原备份":
         message += " · " + status(ctx)
     return message
@@ -196,6 +233,8 @@ def status(ctx):
     root = Path(ctx["path"]).resolve().parents[1]
     row = json.loads(local(root, "plugins/installed.json").read_bytes())["fish_report"]
     if not ctx["job"].get("loaded"):
+        if row["settings"].get("host_compat", "保持现状") == "保持现状":
+            return "未加载全群适配，需要时请选择「安装并允许全群回复」并保存启用"
         return "全群模块未加载，请核对安装日志并重启服务和锚"
     files = json.loads((HERE / "changes.json").read_bytes())
     active = {v["after"] for v in files[HOST[2]]["versions"].values()}
