@@ -67,7 +67,7 @@ def install(root, restore=False):
     if app.resolve() != app or backup.resolve() != backup:
         raise ValueError("程序或备份目录为重定向路径")
     if 'VERSION = "6.1.0"' not in (app / "main.py").read_text("utf8").splitlines():
-        raise ValueError("仅支持 Windows FishMeow 6.1.0")
+        raise ValueError("仅支持 FishMeow / FishDroid 6.1.0")
     module = app / "pond_switch.py"
     code = (here / module.name).read_bytes()
     compile(code, module.name, "exec")
@@ -135,14 +135,17 @@ def install(root, restore=False):
 def install_for_plugin(ctx):
     package = Path(ctx["path"]).resolve()
     root = package.parent.parent
-    if (ctx.get("platform") != "windows" or package.parent.name != "plugins"
+    if (ctx.get("platform") not in ("windows", "android") or package.parent.name != "plugins"
             or package.name != ctx["sha256"] + ".zip"
             or Path(ctx["storage"]).resolve() != root / "plugin-data" / "auto_pond" / "files"):
         raise ValueError("插件运行目录或平台不匹配")
     # 宿主在加载时已经验证项目签名，在这里再次确认当前启用的是同一包。
     row = json.loads((root / "plugins" / "installed.json").read_bytes())["auto_pond"]
+    restore = row["settings"].get("restore_patch", False)
+    if restore and row["settings"].get("auto_switch"):
+        raise ValueError("请关闭自动切群再还原")
     if (not row["enabled"] or row["mode"] != "enhance" or ctx["uid"] not in row["accounts"]
-            or row["sha256"] != ctx["sha256"] or not row["settings"].get("install_patch", True)):
+            or row["sha256"] != ctx["sha256"] or not (restore or row["settings"].get("install_patch", True))):
         raise ValueError("启用状态已变化")
     with zipfile.ZipFile(package) as archive:
         if "manifest.sig" not in archive.namelist():
@@ -150,7 +153,10 @@ def install_for_plugin(ctx):
         for name in ("install.py", "pond_switch.py"):
             if archive.read("resources/host/" + name) != (here / name).read_bytes():
                 raise ValueError("补丁与安装包不一致")
-    return install(root)
+    status = install(root, restore)
+    if ctx["platform"] == "android":
+        status = status.replace("请重启主程序生效", "请在 FishDroid 停止并重新启动服务")
+    return status
 
 
 if __name__ == "__main__":

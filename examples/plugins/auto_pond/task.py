@@ -1,7 +1,9 @@
-"""FishMeow Windows 锚的本机 OneBot 接口。每个群每轮最多发送一次。"""
+"""FishMeow / FishDroid 内置锚。每个群每轮最多发送一次。"""
 import json
+import os
 import re
 import time
+from urllib.parse import unquote
 from pathlib import Path
 from urllib.request import build_opener, ProxyHandler, Request, HTTPRedirectHandler
 
@@ -44,15 +46,18 @@ def pond_image(path):
         return im.convert("RGB")
 
 
-def find_reply(messages, request, uid, bot, group, old_id, seen):
-    # 此版本锚实测为新消息在前。必须能定位本轮发送的原消息。
+def find_reply(messages, request, uid, bot, group, old_id, seen, call=None):
+    # 用发送前的消息判断历史顺序，绝不匹配指令之前的图片。
     ids = [str(m.get("message_id")) for m in messages]
     if request not in ids:
         return None
     index = ids.index(request)
-    if old_id in ids and ids.index(old_id) < index:
-        return None
-    for msg in reversed(messages[:index]):
+    forward = old_id in ids and ids.index(old_id) < index
+    if old_id not in ids and len(messages) > 1:
+        first, last = messages[0].get("time"), messages[-1].get("time")
+        if isinstance(first, (int, float)) and isinstance(last, (int, float)):
+            forward = first < last
+    for msg in (messages[index+1:] if forward else reversed(messages[:index])):
         mid = str(msg.get("message_id"))
         sender = msg.get("user_id") or msg.get("sender", {}).get("user_id")
         if str(sender) != bot or str(msg.get("group_id")) != group or mid in seen:
@@ -65,7 +70,16 @@ def find_reply(messages, request, uid, bot, group, old_id, seen):
         for part in parts:
             if part["type"] != "image":
                 continue
-            path = Path(part["data"].get("path") or "")
+            info = part["data"]
+            filename = info.get("path") or ""
+            if not filename and str(info.get("url", "")).startswith("file:///"):
+                filename = unquote(info["url"][7:])
+            if not filename and call and re.fullmatch(r"[\w.-]{1,160}", str(info.get("file") or "")):
+                try:
+                    filename = call("get_image", file=info["file"]).get("file") or ""
+                except Exception:
+                    continue
+            path = Path(filename)
             if not path.is_absolute() or path.drive.startswith("\\\\"):
                 continue
             if path.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp"):
@@ -107,7 +121,7 @@ def query(call, uid, bot, groups, window, output, day, finish):
                 continue
             try:
                 rows = call("get_group_msg_history", group_id=int(group), count=12)["messages"]
-                image = find_reply(rows, mid, uid, bot, group, old, seen)
+                image = find_reply(rows, mid, uid, bot, group, old, seen, call)
                 if image is not None:
                     dest = output / f"pond_{day}_{group}.png"
                     image.thumbnail((1600, 1000))
@@ -142,10 +156,16 @@ def parse_effect(text):
     return name, int(match[1]) if match else 0
 
 
-def rank_images(output, day, results, finish):
+def rank_images(output, day, results, finish, mobile=False):
+    if mobile:
+        for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+            os.environ[key] = "1"
     from rapidocr_onnxruntime import RapidOCR
     import numpy as np
-    engine = RapidOCR(use_cls=False, intra_op_num_threads=2, inter_op_num_threads=1)
+    options = dict(use_cls=False, intra_op_num_threads=1 if mobile else 2, inter_op_num_threads=1)
+    if mobile:
+        options["rec_batch_num"] = 1
+    engine = RapidOCR(**options)
     scores = {}
     for group in results:
         if not results[group].startswith("已保存") or time.monotonic() >= finish:
@@ -220,24 +240,47 @@ def refresh_groups(call, uid, bot, storage, deadline, extra_groups=""):
     return groups, note
 
 
+def account_port(ctx):
+    port = ctx["settings"].get("http_port", 0)
+    if port:
+        return port
+    root = Path(ctx["storage"]).resolve().parents[2]
+    try:
+        rows = json.loads((root / "config" / "standalone.json").read_bytes())["onebot"]
+        for row in rows:
+            if str(row.get("uin")) == str(ctx["uid"]):
+                port = int(row.get("anchor_http_port") or 3000)
+                if 1 <= port <= 65535:
+                    return port
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+    return 3000
+
+
 def run(ctx):
     cfg = ctx["settings"]
     if ctx["event"] == "on_start":
-        if ctx.get("debug") or not cfg.get("install_patch") or not ctx["job"].get("install_patch"):
+        if ctx.get("debug") or not (cfg.get("install_patch") or cfg.get("restore_patch")) or not ctx["job"].get("install_patch"):
             return {}
         try:
             from host.install import install_for_plugin
             status = install_for_plugin(ctx)
         except (ValueError, RuntimeError) as exc:
-            status = "未安装切群补丁：" + str(exc)[:100]
+            status = "切群补丁未变更：" + str(exc)[:100]
         except Exception as exc:
             status = "切群补丁安装失败，请检查目录权限和备份：" + type(exc).__name__
         return {"panel": status, "log": status}
     uid, bot = str(ctx["uid"]), cfg["bot"].strip()
     if ctx.get("debug") or not cfg["enabled_all"] or not bot.isdigit() or not uid.isdigit():
         return {"panel": "未授权全群查询或账号设置无效。"}
-    call = client(cfg["http_port"])
-    if str(call("get_login_info")["user_id"]) != uid:
+    mobile = ctx.get("platform") == "android"
+    port = account_port(ctx)
+    call = client(port)
+    try:
+        online = str(call("get_login_info")["user_id"])
+    except Exception:
+        return {"panel": f"无法连接本机锚端口 {port}，请检查账号在线状态和端口。"}
+    if online != uid:
         return {"panel": "OneBot 登录账号与插件授权账号不同，已停止。"}
     finish = time.monotonic() + 108
     if ctx["event"] == "on_schedule":
@@ -251,11 +294,11 @@ def run(ctx):
     output.mkdir(exist_ok=True, parents=True)
     count = len(groups)
     day = ctx["job"]["day"]
-    results = query(call, uid, bot, groups, cfg["window"], output, day, finish-20)
+    results = query(call, uid, bot, groups, cfg["window"], output, day, finish-(28 if mobile else 20))
     ok = sum(x.startswith("已保存") for x in results.values())
     title = refresh_note + f"\n鱼塘图 {ok}/{count} 群"
     try:
-        scores = rank_images(output, day, results, finish+4) if ok else {}
+        scores = rank_images(output, day, results, finish+4, mobile) if ok else {}
     except Exception as exc:
         title += " OCR 不可用 " + type(exc).__name__
         scores = {}

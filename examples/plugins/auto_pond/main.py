@@ -4,7 +4,12 @@ import time
 def handle(ctx):
     event, state = ctx["event"], ctx["state"]
     if event == "on_start":
-        if ctx.get("debug") or ctx["mode"] != "enhance" or not ctx["settings"]["install_patch"]:
+        if ctx.get("debug") or ctx["mode"] != "enhance":
+            return {}
+        if ctx["settings"].get("restore_patch"):
+            if ctx["settings"]["auto_switch"]:
+                return {"panel": "请先关闭自动切群再还原补丁。"}
+        elif not ctx["settings"]["install_patch"]:
             return {}
         return {"job": {"install_patch": True}, "panel": "正在检查午夜切群补丁…"}
     if ctx.get("data", {}).get("source") == "on_start":

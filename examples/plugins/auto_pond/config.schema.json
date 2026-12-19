@@ -5,6 +5,12 @@
     "scope": "global",
     "default": true
   },
+  "restore_patch": {
+    "label": "还原补丁（优先于安装，先关闭自动切群，保存后重启服务）",
+    "type": "boolean",
+    "scope": "global",
+    "default": false
+  },
   "enabled_all": {
     "label": "允许通过本机 OneBot 向所有含该机器人的群发查询（独立于主程序干跑）",
     "type": "boolean",
@@ -34,10 +40,10 @@
     "default": 12
   },
   "http_port": {
-    "label": "本机 OneBot HTTP 端口",
+    "label": "本机 OneBot HTTP 端口（0 按账号自动匹配）",
     "type": "integer",
-    "min": 1,
+    "min": 0,
     "max": 65535,
-    "default": 3000
+    "default": 0
   }
 }
