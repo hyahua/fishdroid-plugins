@@ -1,0 +1,4 @@
+# The installer compares source files with the bundled plugin byte for byte.
+setup/* -text
+*.cmd -text
+*.zip binary

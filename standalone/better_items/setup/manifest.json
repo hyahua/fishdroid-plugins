@@ -1,0 +1,7 @@
+{
+  "api_version": 4, "min_core_version": "6.1.0",
+  "id": "better_items", "name": "更好的道具", "version": "1.1.0",
+  "platforms": ["windows"], "scope": "account", "mode": "takeover",
+  "events": ["on_panel"], "permissions": ["panel","read_bag","use_item","control_bait","control_stamina"],
+  "hot_reload": true
+}

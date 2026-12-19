@@ -30,7 +30,15 @@
 
 在插件设置中选择样式，或发送「今日鱼获 2」临时切换。查看[使用说明](examples/plugins/today_catch/)。
 
-## 安装
+## 更好的道具 · Windows 联合安装包
+
+[下载 1.1.0 完整包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/standalone/better_items/better_items-1.1.0-windows.zip) · [SHA-256](standalone/better_items/better_items-1.1.0-windows.zip.sha256) · [源码与安装说明](standalone/better_items/) · [权限与模拟测试](standalone/better_items/TESTING.md)
+
+适用于 Windows 版 FishMeow / FishDroid 6.1.0 默认控制台。可在「账号列表 → 道具管理」按道具设置使用模式、保留数量和体力药溢出规则。归元可选「追加双生」，遇到双生冷却时等待后重试一次。
+
+**请退出主程序，解压后将主程序目录拖到 `install.cmd` 上，不要在控制台直接导入 ZIP。** 联合包未签名，包含会修改主程序文件的配套补丁。请先核对来源和代码。控制台卸载插件时会还原补丁，升级主程序前请先卸载。
+
+## 表格内签名插件的安装
 
 1. 下载表格中对应的 ZIP，保留压缩包原样。
 2. 打开控制台的「插件」，选择本地安装，核对签名、权限和版本。
