@@ -226,7 +226,16 @@ def run(c):
             note = "适配未完成 · " + detail[:110]
         return dict(panel=note, log=note)
     from poster_support import run_checked
-    return run_checked(_run, c)
+    result = run_checked(_run, c)
+    if c["event"] == "on_panel" and "path" in c:
+        try:
+            from report_compat.install import status
+            note = status(c)
+        except Exception as exc:
+            note = "无法核对全群适配 · " + type(exc).__name__
+        result["panel"] = note + "\n" + result.get("panel", "")
+        result["log"] = note
+    return result
 
 
 def _run(c):

@@ -16,9 +16,6 @@ WIDE_POSTER_FISH_THRESHOLD = 150
 MARGIN = 56
 CONTENT_WIDTH = POSTER_WIDTH - MARGIN * 2
 
-FONT_REGULAR = Path(r'C:\Windows\Fonts\msyh.ttc')
-FONT_BOLD = Path(r'C:\Windows\Fonts\msyhbd.ttc')
-FONT_DISPLAY = Path(r'C:\Windows\Fonts\bahnschrift.ttf')
 
 PAPER = (243, 239, 229)
 PAPER_ALT = (235, 229, 215)
@@ -41,12 +38,8 @@ def _font(
     *,
     display: bool = False,
 ) -> ImageFont.FreeTypeFont:
-    if display and FONT_DISPLAY.exists():
-        path = FONT_DISPLAY
-    else:
-        path = FONT_BOLD if bold and FONT_BOLD.exists() else FONT_REGULAR
     from poster_support import chinese_font
-    return chinese_font(size, path)
+    return chinese_font(size, bold or display)
 
 
 def period_text(start_at: datetime, end_at: datetime) -> str:
@@ -920,7 +913,10 @@ def _draw_page_margin_bubbles(
 
 
 def _save_compact_png(poster: Image.Image, output_path: Path) -> None:
-    '''Keep QQ uploads compact without changing the poster's information.'''
+    # Preserve antialiased type and gradients. Only reduce colours when required.
+    poster.save(output_path, format='PNG', compress_level=5)
+    if output_path.stat().st_size <= 8 * 1024 * 1024:
+        return
     compact = poster.quantize(
         colors=256,
         method=Image.Quantize.MEDIANCUT,

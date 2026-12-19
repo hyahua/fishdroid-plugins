@@ -1,4 +1,4 @@
-"""Four procedurally drawn themes. System fonts with an offline fallback."""
+"""Four procedurally drawn themes. Bundled regular and bold faces."""
 from PIL import Image, ImageDraw, ImageFont
 from math import sin, cos, pi
 from collections import Counter
@@ -9,9 +9,9 @@ THEMES = ["落日海湾","月下锦鲤","像素渔场","深海声呐"]
 
 
 @lru_cache(maxsize=80)
-def font(size, face):
+def font(size, bold):
     from poster_support import chinese_font
-    return chinese_font(size, face, "msyh.ttc")
+    return chinese_font(size, bold)
 
 
 def render(path,style,title,name,start,end,fish,gold,xp):
@@ -25,10 +25,9 @@ def render(path,style,title,name,start,end,fish,gold,xp):
     d = ImageDraw.Draw(im)
     r = Random(48)
     def text(x,y,s,size,color=ink,anchor="lm",width=800,bold=False):
-        face = "simkai.ttf" if i==1 else ("msyhbd.ttc" if bold else "msyh.ttc")
-        while size>12 and d.textlength(str(s),font=font(size,face))>width:
+        while size>12 and d.textlength(str(s),font=font(size,bold))>width:
             size-=2
-        d.text((x,y),str(s),font=font(size,face),fill=color,anchor=anchor)
+        d.text((x,y),str(s),font=font(size,bold),fill=color,anchor=anchor)
     def circle(x,y,a,c):
         d.ellipse((x-a,y-a,x+a,y+a),fill=c)
     def ridge(y,h,c,step):

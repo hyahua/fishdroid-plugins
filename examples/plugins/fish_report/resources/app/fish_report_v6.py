@@ -43,8 +43,6 @@ RARITY_COLORS = {
 }
 FEATURED_RARITIES = frozenset({'传说', '神话'})
 
-FONT_REGULAR = Path(r'C:\Windows\Fonts\NotoSansSC-VF.ttf')
-FONT_DISPLAY = Path(r'C:\Windows\Fonts\bahnschrift.ttf')
 CAT_PATH = ROOT / 'assets' / 'q_style' / 'pixabay_kawaii_cat_5395394.png'
 BLUE_TANG_PATH = ROOT / 'assets' / 'q_style' / 'pixabay_blue_tang_cute_10402816.png'
 PUFFER_PATH = ROOT / 'assets' / 'q_style' / 'pixabay_pufferfish_cute_7692279.png'
@@ -53,22 +51,14 @@ BG_FISH_DIR = ROOT / 'assets' / 'q_style' / 'background_fish'
 
 @lru_cache(maxsize=128)
 def font(size: int, weight: str = 'Regular') -> ImageFont.FreeTypeFont:
-    if not FONT_REGULAR.exists():
-        from .fish_report_q import _font
-        return _font(size)
-    face = ImageFont.truetype(FONT_REGULAR, size)
-    face.set_variation_by_name(weight)
-    return face
+    from poster_support import chinese_font
+    return chinese_font(size, weight in ('Bold', 'Black'))
 
 
 @lru_cache(maxsize=64)
 def number_font(size: int, *, bold: bool = True) -> ImageFont.FreeTypeFont:
-    if not FONT_DISPLAY.exists():
-        from .fish_report_q import _font
-        return _font(size)
-    face = ImageFont.truetype(str(FONT_DISPLAY), size)
-    face.set_variation_by_name('Bold' if bold else 'Regular')
-    return face
+    from poster_support import chinese_font
+    return chinese_font(size, bold)
 
 
 def mix(first, second, amount: float):

@@ -28,9 +28,10 @@ def record_nickname(boxes):
 def handle(ctx):
     if ctx["event"] == "on_start":
         action = ctx["settings"].get("host_compat", "保持现状")
-        if (action in ("备份并安装", "还原备份") and not ctx.get("debug")
-                and ctx.get("mode") == "enhance" and ctx.get("profiles")):
-            return {"job":{"kind":"compat", "action":action}, "panel":"正在核对全群查询与回图适配版本"}
+        if (action in ("备份并安装", "安装并允许全群回复", "还原备份") and not ctx.get("debug")
+                and ctx.get("mode") == "enhance"):
+            loaded = "group_reply_v2" in ctx.get("capabilities", ())
+            return {"job":{"kind":"compat", "action":action, "loaded":loaded}, "panel":"正在核对全群查询与回图适配版本"}
         return {}
     if ctx["event"]=="on_action":
         return {"query":"record"}
@@ -81,7 +82,7 @@ def report(ctx):
     elif event in ("on_image","on_ocr"):
         return accept_image(ctx)
     elif event == "on_panel":
-        return {"job":{"kind":"today"}}
+        return {"job":{"kind":"today","loaded":"group_reply_v2" in ctx.get("capabilities", ())}}
     elif event == "on_command":
         styles = ['落日海湾', '月下锦鲤', '像素渔场', '深海声呐', '原版长图', '原版收藏宽图']
         arg = ctx["data"].get("args", "").strip()

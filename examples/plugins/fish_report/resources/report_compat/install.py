@@ -55,6 +55,16 @@ def atomic(path, data):
 
 
 def transform(raw, table, name):
+    # Upgrade a stock install or the verified 1.2.5 intermediate, never arbitrary source.
+    for _ in range(3):
+        result = transform_once(raw, table, name)
+        if result == raw:
+            return raw
+        raw = result
+    raise ValueError("适配版本链无效")
+
+
+def transform_once(raw, table, name):
     version = table["versions"].get(digest(raw))
     if not version:
         check(any(item["after"] == digest(raw) for item in table["versions"].values()),
@@ -83,6 +93,7 @@ def install(root, commands, restore=False):
     backup = local(root, "fish_report_backup")
     index = local(backup, "backup.json")
     saved = json.loads(index.read_bytes()) if index.exists() else {}
+    previous = read(index)
     check(isinstance(saved, dict) and set(saved) <= set(HOST + (POLICY,)), "备份清单不匹配")
     if restore:
         if not saved:
@@ -122,8 +133,16 @@ def install(root, commands, restore=False):
         for path, (old, new) in changes.items():
             key = path.relative_to(root).as_posix()
             row = dict(before=sha(old) if old is not None else None, after=sha(new))
-            check(key not in saved or saved[key] == row, "旧备份与当前版本不同，请先核对")
             dest = local(backup, key)
+            if key in saved and saved[key] != row:
+                original = read(dest)
+                check(key in HOST and original and sha(original) == saved[key]["before"]
+                      and sha(old) == saved[key]["after"]
+                      and transform(original, tables[key], path.name) == new,
+                      "旧备份与当前版本不同，请先核对")
+                # Keep the pre-1.2.5 bytes when upgrading an already patched host.
+                saved[key] = dict(before=sha(original), after=sha(new))
+                continue
             if old is not None:
                 check(not dest.exists() or dest.read_bytes() == old, "旧备份内容不匹配")
                 if not dest.exists():
@@ -140,6 +159,8 @@ def install(root, commands, restore=False):
     except Exception:
         for path in reversed(done):
             atomic(path, changes[path][0])
+        if not restore and previous is not None:
+            atomic(index, previous)
         raise
     return ("适配已还原" if restore else "适配已安装") + "，请重启主程序和内置锚"
 
@@ -147,7 +168,7 @@ def install(root, commands, restore=False):
 def apply_request(ctx):
     action = ctx["job"]["action"]
     check(ctx.get("event") == "on_start" and not ctx.get("debug") and ctx.get("platform") in
-          ("android", "windows") and action in ("备份并安装", "还原备份"), "操作类型不匹配")
+          ("android", "windows") and action in ("备份并安装", "安装并允许全群回复", "还原备份"), "操作类型不匹配")
     package = Path(ctx["path"]).resolve()
     root = package.parents[1]
     check(package == local(root, "plugins/" + ctx["sha256"] + ".zip")
@@ -160,8 +181,34 @@ def apply_request(ctx):
     # The host verifies the package signature before it starts the worker.
     with zipfile.ZipFile(package) as z:
         m = json.loads(z.read("manifest.json"))
-        check(m["id"] == "fish_report" and m["version"] == "1.2.5" and "manifest.sig" in z.namelist(),
+        check(m["id"] == "fish_report" and m["version"] == "1.2.6" and "manifest.sig" in z.namelist(),
               "需要官方签名包")
         for file in ("install.py", "changes.json"):
             check(z.read("resources/report_compat/" + file) == (HERE / file).read_bytes(), "适配资源不匹配")
-    return install(root, m["commands"] + list(m["aliases"]), action == "还原备份")
+    message = install(root, m["commands"] + list(m["aliases"]), action == "还原备份")
+    if action != "还原备份":
+        message += " · " + status(ctx)
+    return message
+
+
+def status(ctx):
+    """Read-only diagnosis. Do not disclose paths, UINs, or group numbers."""
+    root = Path(ctx["path"]).resolve().parents[1]
+    row = json.loads(local(root, "plugins/installed.json").read_bytes())["fish_report"]
+    if not ctx["job"].get("loaded"):
+        return "全群模块未加载，请核对安装日志并重启服务和锚"
+    files = json.loads((HERE / "changes.json").read_bytes())
+    active = {v["after"] for v in files[HOST[2]]["versions"].values()}
+    active.difference_update(files[HOST[2]]["versions"])
+    count = 0
+    for uid in row["accounts"]:
+        if str(uid).isascii() and str(uid).isdigit():
+            adapter = local(root, "anchor-homes/" + str(uid) + "/onebot.cjs")
+            if adapter.is_file() and digest(adapter.read_bytes()) in active:
+                count += 1
+    note = "锚文件已更新 %d/%d" % (count, len(row["accounts"]))
+    if count != len(row["accounts"]):
+        note += "，请重启对应账号的内置锚"
+    if row.get("groups") and row["settings"].get("host_compat") != "安装并允许全群回复":
+        return note + " · 指定群限制生效，跨群请选「安装并允许全群回复」"
+    return note + " · 已允许本人和管理员跨群查询"

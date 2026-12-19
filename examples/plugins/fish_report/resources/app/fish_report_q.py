@@ -14,9 +14,6 @@ from .fish_stats import RARITY_ORDER, FishStatsStore, ReportSummary, SHANGHAI_TZ
 from .item_icons import canonical_item_name, resolve_item_icon_path
 
 
-FONT_REGULAR = Path(r'C:\Windows\Fonts\msyh.ttc')
-FONT_BOLD = Path(r'C:\Windows\Fonts\msyhbd.ttc')
-FONT_DISPLAY = Path(r'C:\Windows\Fonts\bahnschrift.ttf')
 RARITY_COLORS = {
     '普通': (133, 151, 157),
     '罕见': (74, 190, 111),
@@ -45,12 +42,8 @@ def _font(
     *,
     display: bool = False,
 ) -> ImageFont.FreeTypeFont:
-    if display and FONT_DISPLAY.exists():
-        path = FONT_DISPLAY
-    else:
-        path = FONT_BOLD if bold and FONT_BOLD.exists() else FONT_REGULAR
     from poster_support import chinese_font
-    return chinese_font(size, path)
+    return chinese_font(size, bold or display)
 
 
 def _fit_font(

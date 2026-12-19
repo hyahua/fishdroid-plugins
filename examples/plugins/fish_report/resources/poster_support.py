@@ -2,17 +2,16 @@
 from pathlib import Path
 
 
-def chinese_font(size, *preferred):
+from functools import lru_cache
+
+
+@lru_cache(maxsize=100)
+def chinese_font(size, bold=False):
+    # Uniform glyph metrics even when the Android rootfs has no system fonts.
     from PIL import ImageFont
-    for face in (*preferred, "/system/fonts/NotoSansCJK-Regular.ttc",
-                 "/system/fonts/NotoSansSC-Regular.otf", "/system/fonts/NotoSansCJK-VF.ttc",
-                 "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-                 "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"):
-        try:
-            return ImageFont.truetype(str(face), size)
-        except OSError:
-            continue
-    return ImageFont.truetype(str(Path(__file__).with_name("ZCOOLXiaoWei-Regular.ttf")), size)
+    name = "CatchSansSC-Bold.ttf" if bold else "CatchSansSC-Regular.ttf"
+    return ImageFont.truetype(str(Path(__file__).with_name(name)), size,
+                              layout_engine=ImageFont.Layout.BASIC)
 
 
 def empty_report(path, title, name, start, end, enabled, pending=False):
@@ -20,7 +19,7 @@ def empty_report(path, title, name, start, end, enabled, pending=False):
     image = Image.new("RGB", (900, 490), "#f3f6ef")
     draw = ImageDraw.Draw(image)
     def line(y, text, size, color="#153938"):
-        draw.text((52, y), text, font=chinese_font(size, "msyh.ttc"), fill=color, anchor="lm")
+        draw.text((52, y), text, font=chinese_font(size, size >= 36), fill=color, anchor="lm")
     line(60, title + "  /  " + name[:10], 36)
     line(117, f"{start:%Y.%m.%d %H:%M}  —  {end:%Y.%m.%d %H:%M}   北京时间", 24, "#466866")
     draw.line((52, 164, 848, 164), fill="#9bc6b7", width=2)

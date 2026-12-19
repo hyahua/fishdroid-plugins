@@ -114,6 +114,24 @@
       ],
       [
         "                        or not p.active(name, uid) or not p.command_permitted(name,uid,str(group),parts[0],sender)):\n"
+      ],
+      [],
+      [
+        "            return False\n",
+        "        # Only an explicit, global query opt-in may cross an account read filter.\n",
+        "        row = self.config[name]\n",
+        "        if (row.get(\"groups\",{}).get(uid) is not None\n",
+        "                and row[\"settings\"].get(\"host_compat\") != \"安装并允许全群回复\"):\n"
+      ],
+      [
+        "        if ctx[\"event\"] in (\"on_panel\",\"on_start\") and m[\"api_version\"] == 4:\n",
+        "            if name in self.all_group_commands:\n",
+        "                ctx[\"capabilities\"].append(\"group_reply_v2\")\n"
+      ],
+      [
+        "        parts[0] = parts[0].replace(\"\\u200b\",\"\").lstrip(\"\\ufeff\")\n",
+        "        if parts[0].startswith(\"／\"):\n",
+        "            parts[0] = \"/\" + parts[0][1:]\n"
       ]
     ],
     "versions": {
@@ -316,6 +334,56 @@
             18
           ]
         ]
+      },
+      "b5d0fae1cce2a029712fd1747c6ae6b05e54817d5d233fc639e7296534c0ffa7": {
+        "after": "cea9adc6771a4eb49356db39657fc91154191ad3422c7dbb1afabfb34f513864",
+        "edits": [
+          [
+            173,
+            1,
+            19
+          ],
+          [
+            175,
+            0,
+            20
+          ],
+          [
+            187,
+            0,
+            21
+          ],
+          [
+            1820,
+            0,
+            22
+          ]
+        ]
+      },
+      "14e422c265f290205a180d15032c7a42449b1938375a77c4890186041b79c9f2": {
+        "after": "de8ef6f770a5d8299427aa476fe8de120728c4439f6f45608c178f33b30ce84a",
+        "edits": [
+          [
+            173,
+            1,
+            19
+          ],
+          [
+            175,
+            0,
+            20
+          ],
+          [
+            187,
+            0,
+            21
+          ],
+          [
+            1830,
+            0,
+            22
+          ]
+        ]
       }
     }
   },
@@ -418,6 +486,17 @@
       ],
       [
         "            const allowMedia = !commandOnly && (!isGroup || !fwd.images.size || fwd.images.has(gid));\n"
+      ],
+      [
+        "  // Android can run the adapter from the runtime tree or the account home.\n",
+        "  const homes = [ANCHOR_DIR, __dirname].map(p => path.dirname(p));\n",
+        "  const base = homes.find(p => ['anchor-homes', 'anchor-runtime'].includes(path.basename(p)));\n",
+        "  if (!base) return new Set();\n",
+        "  const file = path.join(path.dirname(base), 'config', 'all_group_commands.json');\n"
+      ],
+      [
+        "                const head = cmd.replace(/[\\u200b\\ufeff]/gu, '').trim().replace(/^／/u, '/').split(/\\s+/u, 1)[0];\n",
+        "                commandOnly = fwd.groupCommands.has(head);\n"
       ]
     ],
     "versions": {
@@ -703,6 +782,51 @@
             6735,
             1,
             20
+          ]
+        ]
+      },
+      "e60f85c65a156a96bb7eba71642ae8636f1d81f879aa5c3250bdde74c811d571": {
+        "after": "3b3a72361deb0c4b675aefc5addcb4dba6136ffe250c0f55a75697d41ea4c14e",
+        "edits": [
+          [
+            2656,
+            3,
+            21
+          ],
+          [
+            6736,
+            1,
+            22
+          ]
+        ]
+      },
+      "ac9e43613e26657b5f684902defa2f28fee8b41dec580c8048591595bb9ed30d": {
+        "after": "4190741afa20f514576fda5af238004e7491f9be100d078b899707abdc3797fa",
+        "edits": [
+          [
+            2683,
+            3,
+            21
+          ],
+          [
+            6774,
+            1,
+            22
+          ]
+        ]
+      },
+      "2e0c458a8ab7e953f788f9e19afe0b551937ef3223e64017f10e991d3dac0bfd": {
+        "after": "4a12a42b7cfe0806e6fa70a5b382025a9460bf50edad521eeee33ad3aa6b79d7",
+        "edits": [
+          [
+            2683,
+            3,
+            21
+          ],
+          [
+            6760,
+            1,
+            22
           ]
         ]
       }
