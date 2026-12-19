@@ -42,8 +42,8 @@
     },
     {
       "api_version": 4,
-      "min_core_version": "6.0.0",
-      "version": "1.2.2",
+      "min_core_version": "6.1.0",
+      "version": "1.2.4",
       "name": "今日鱼获·完整版",
       "id": "fish_report",
       "scope": "hybrid",
@@ -55,8 +55,7 @@
         "on_panel",
         "on_action",
         "on_query",
-        "after_reel",
-        "after_cast"
+        "on_ocr"
       ],
       "commands": [
         "/今日鱼获",
@@ -106,8 +105,8 @@
         "window": "reel_to_cast",
         "enabled_setting": "auto_ocr"
       },
-      "size": 5385376,
-      "sha256": "eaf28f4a3844cacf023a0ee4ba13344f3ccb0086f72011d5edf3f3fa9aafed86",
+      "size": 5387003,
+      "sha256": "1fd0f2c173b623f688c7d8bb0b470ea5a9f40c9a7484f39b7aa417d79aa8e97e",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip"
     },
     {

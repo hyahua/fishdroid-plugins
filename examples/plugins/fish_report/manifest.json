@@ -1,7 +1,7 @@
 {
   "api_version": 4,
-  "min_core_version": "6.0.0",
-  "version": "1.2.2",
+  "min_core_version": "6.1.0",
+  "version": "1.2.4",
   "name": "今日鱼获·完整版",
   "id": "fish_report",
   "scope": "hybrid",
@@ -13,8 +13,7 @@
     "on_panel",
     "on_action",
     "on_query",
-    "after_reel",
-    "after_cast"
+    "on_ocr"
   ],
   "commands": [
     "/今日鱼获",

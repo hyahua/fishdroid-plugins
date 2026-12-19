@@ -3463,6 +3463,23 @@ def extract_item_panels(
             item_name = candidates.most_common(1)[0][0] if candidates else ''
             return item_name, quantity
 
+        if ocr is None:
+            # Read the capsule text from the shared page. Never create another OCR session.
+            for x,y,w,h in capsules:
+                texts=[line.text for line in lines
+                       if y-4<=line.y<=y+h+4 and x<=sum(word.cx for word in line.words)/len(line.words)<=x+w]
+                item_name,quantity=infer_item(texts)
+                if item_name:
+                    icon=image.crop((x,y,x+w,y+h))
+                    folder=output_dir/'item_icons'
+                    folder.mkdir(exist_ok=True)
+                    icon_file=folder/f'panel_{panel_index}_item_{len(records)}.png'
+                    icon.save(icon_file)
+                    records.append(ItemRecord(card_index=panel_index,item_name=item_name,
+                        quantity=quantity,player_nickname=target,region=(x,y,x+w,y+h),
+                        icon_path=str(icon_file),status='ok',rarity=classify_item_rarity(icon)))
+            continue
+
         specs: list[tuple[Path, int]] = []
         for item_index, (x, y, box_width, box_height) in enumerate(capsules):
             text_crop = image.crop((x + 20, y + 1, x + box_width - 2, y + box_height - 1))
@@ -3592,7 +3609,8 @@ class FishImageAnalyzer:
         self.event_catalog_path = alias_base / 'event_catalog.json'
         self.event_catalog = EventCatalogStore(self.event_catalog_path)
 
-    def analyze(self, source_path: Path, image_hash: str, target_nickname: str) -> ImageAnalysis:
+    def analyze(self, source_path: Path, image_hash: str, target_nickname: str, *,
+                shared: list[OcrLine] | None = None) -> ImageAnalysis:
         image, _ = canonicalize_image(source_path, self.output_dir, image_hash)
         result = ImageAnalysis(width=image.width, height=image.height, target_found=False)
         image_dir = self.output_dir / image_hash
@@ -3600,12 +3618,15 @@ class FishImageAnalyzer:
 
         with tempfile.TemporaryDirectory(prefix='fish_ocr_', dir=str(self.output_dir)) as temp_name:
             temp_dir = Path(temp_name)
-            lines, raw_text = ocr_image_tiled(image, self.ocr, temp_dir / 'tiles')
+            if shared is None:
+                lines, raw_text = ocr_image_tiled(image, self.ocr, temp_dir / 'tiles')
+            else:
+                lines, raw_text = shared, '\n'.join(line.text for line in shared)
             result.raw_text = raw_text
             if is_non_result_screenshot(raw_text):
                 result.ignored_reason = 'non_result_screenshot'
                 return result
-            focused_name_lines = ocr_score_nickname_regions(
+            focused_name_lines = [] if shared is not None else ocr_score_nickname_regions(
                 image,
                 lines,
                 self.ocr,
@@ -3613,16 +3634,25 @@ class FishImageAnalyzer:
             )
             if focused_name_lines:
                 lines = _merge_ocr_lines([*lines, *focused_name_lines])
-            anchors = find_rarity_anchors(lines, image, self.ocr, temp_dir / 'tags')
+            reader = self.ocr if shared is None else None
+            anchors = find_rarity_anchors(lines, image, reader, temp_dir / 'tags')
+            # A prominent player name above the score can resemble a second
+            # heading. Do not split the reward rows away from their fish.
+            owner = compact_nickname(target_nickname)
+            anchors = [a for a in anchors if a.rarity is not None
+                       or compact_nickname(a.title) != owner]
             target_anywhere = find_target_line(lines, target_nickname, 0, image.height)
             result.target_found = target_anywhere is not None
             if result.target_found:
                 stamina = latest_target_stamina(lines, target_nickname)
                 if stamina is not None:
                     result.stamina_current, result.stamina_maximum = stamina
-            titles = extract_fish_titles(
-                image, anchors, self.ocr, temp_dir / 'titles', self.fish_aliases
-            )
+            if shared is not None:
+                titles = [clean_fish_title_candidate(a.title) for a in anchors]
+            else:
+                titles = extract_fish_titles(
+                    image, anchors, self.ocr, temp_dir / 'titles', self.fish_aliases
+                )
             known_fish_names = {
                 *FISH_NAME_LEXICON,
                 *DEFAULT_FISH_ALIASES.values(),
@@ -3789,7 +3819,7 @@ class FishImageAnalyzer:
                     target_nickname,
                     self.item_aliases,
                     image_dir,
-                    self.ocr,
+                    reader,
                     tuple(event_y for _, _, event_y, _ in event_rows),
                 )
                 for item in extracted_items:

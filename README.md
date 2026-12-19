@@ -4,7 +4,7 @@
 
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
-| [今日鱼获·完整版](examples/plugins/fish_report/) | 6.0.0 | 1.2.2 · 群 B 收竿后识别、裁图、道具与事件，支持原群回图 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
+| [今日鱼获·完整版](examples/plugins/fish_report/) | 6.1.0 | 1.2.4 · 手机端共享 OCR，群 B 收竿后识别、裁图和原群回图 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
 | [诗词献祭](examples/plugins/poetry_offering/) | 6.1.0 | 未达体力阈值时从 300 句诗词中随机抽取，跨账号去重。启用增强模式即可 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/poetry_offering.zip) |
 | [抛收竿策略示例](examples/plugins/strategy_demo/) | 6.0.0 | 直接收竿、短延时、普通竿、替换倒转和动态超时 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/strategy_demo.zip) |
@@ -13,7 +13,7 @@
 | [今日收益合计](examples/plugins/income_sum/) | 5.30.0 | 每分钟在插件日志显示授权账号的收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/income_sum.zip) |
 | [道具计划预览](examples/plugins/item_preview/) | 5.30.0 | 查看普通道具计划，默认只记录。开启跳过 25 会更改计划 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/item_preview.zip) |
 
-**今日鱼获·完整版 1.2.2** 推荐配合主程序 6.1.0 使用。只在群 B 成功收竿后、下一次成功抛竿前读取游戏机器人的结算图。使用 6.0.0 或 6.0.1 时，请在插件设置中为每个账号填写结算群 B 群号，旧主程序在读取图片后才过滤。见[设置与排查](examples/plugins/fish_report/)。
+**今日鱼获·完整版 1.2.4** 需要主程序 6.1.0 或更高版本。手机端复用主程序的 OCR，避免逐张启动独立识别模型。升级后请确认群 B 授权、游戏昵称和回图开关，保存启用。[设置与排查](examples/plugins/fish_report/) · [6.0.x 用户下载 1.2.2](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/e1912fea2085b3225a66566f2e4882212909b0cd/examples/plugins/fish_report.zip)
 
 两版均支持自动对应昵称。升级后请确认账号、群授权和回图开关，再保存启用。
 

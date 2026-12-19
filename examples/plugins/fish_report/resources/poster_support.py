@@ -15,7 +15,7 @@ def chinese_font(size, *preferred):
     return ImageFont.truetype(str(Path(__file__).with_name("ZCOOLXiaoWei-Regular.ttf")), size)
 
 
-def empty_report(path, title, name, start, end, enabled, check_group=False):
+def empty_report(path, title, name, start, end, enabled, pending=False):
     from PIL import Image, ImageDraw
     image = Image.new("RGB", (900, 490), "#f3f6ef")
     draw = ImageDraw.Draw(image)
@@ -24,10 +24,10 @@ def empty_report(path, title, name, start, end, enabled, check_group=False):
     line(60, title + "  /  " + name[:10], 36)
     line(117, f"{start:%Y.%m.%d %H:%M}  —  {end:%Y.%m.%d %H:%M}   北京时间", 24, "#466866")
     draw.line((52, 164, 848, 164), fill="#9bc6b7", width=2)
-    line(235, "暂无有效结算记录", 56, "#007564")
+    line(235, "正在识别结算图" if pending else "暂无有效结算记录", 56, "#007564")
     line(316, "仅统计群 B 收竿成功后至下一次抛竿前的结算图。", 29)
-    if check_group:
-        line(374, "请在插件设置中填写并授权本账号的结算群 B 群号。", 29)
+    if pending and enabled:
+        line(374, "识别完成后，请再次查询。", 29)
     else:
         line(374, "请核对游戏昵称和插件识别日志。" if enabled else "本账号已关闭识别，请在插件设置中开启。", 29)
     line(446, "FISHDROID   /   " + ("跨日后可用 /昨日鱼获 查看昨天的记录。" if title=="今日鱼获" else "请查看插件日志中的识别结果。"), 23, "#466866")

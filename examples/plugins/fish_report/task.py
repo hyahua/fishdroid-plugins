@@ -56,7 +56,90 @@ class SharedOcr:
         return [self.cache[k] for k,_ in keyed]
 
 
-def scan(c, home):
+def pending_file(c,home):
+    d=c["data"]
+    key=(d["group"],d["sha256"],d["timestamp"],sorted(d["targets"]))
+    return home/"pending_ocr"/(hashlib.sha256(repr(key).encode()).hexdigest()+".png")
+
+
+MAX_PENDING_BYTES = 48 * 1024 * 1024
+PENDING_TTL = 300
+
+
+def sweep(home, reserve=0):
+    folder=home/"pending_ocr"
+    cutoff=time.time()-PENDING_TTL
+    entries=[]
+    for path in folder.glob("*.png"):
+        stat=path.stat()
+        if stat.st_mtime < cutoff:
+            path.unlink(missing_ok=True)
+        else:
+            entries.append((stat.st_mtime,path,stat.st_size))
+    # The host executes jobs in order. Discard oldest unmatched copies first.
+    used=reserve+sum(size for _,_,size in entries)
+    dropped=0
+    for _,path,size in sorted(entries):
+        if used<=MAX_PENDING_BYTES:
+            break
+        path.unlink(missing_ok=True)
+        used-=size
+        dropped+=1
+    return dropped
+
+
+def awaiting_result(home, uid, start, until):
+    from PIL import Image
+    for path in (home/"pending_ocr").glob("*.png"):
+        try:
+            if time.time()-path.stat().st_mtime > PENDING_TTL:
+                continue
+            with Image.open(path) as im:
+                stamp=float(im.info["message_time"])
+                if start<=stamp<until and uid in im.info["candidates"].split(","):
+                    return True
+        except (KeyError,ValueError,OSError):
+            continue
+    return False
+
+
+def stage(c,home):
+    from PIL import Image,PngImagePlugin
+    path=pending_file(c,home)
+    path.parent.mkdir(exist_ok=True)
+    # Save in the host job's temporary directory first. A killed worker
+    # must never leave a half-written file for a later OCR callback.
+    temp=Path(c["image"]).with_name("normalized.png")
+    with Image.open(c["image"]) as im:
+        w,h=im.size
+        if w*h>30000000 or h>12*w:
+            raise ValueError("image dimensions")
+        info=PngImagePlugin.PngInfo()
+        info.add_text("source_width",str(w))
+        info.add_text("message_time",str(c["data"]["timestamp"]))
+        info.add_text("candidates",",".join(c["job"]["targets"]))
+        im=im.convert("RGB").resize((600,max(1,round(h*600/w))),Image.Resampling.LANCZOS)
+        im.save(temp,pnginfo=info,compress_level=1)
+    dropped=sweep(home,temp.stat().st_size)
+    temp.replace(path)
+    if dropped:
+        return dict(panel="共享 OCR 等待队列积压",log=f"暂存已满，已清理 {dropped} 张最早未匹配的结算副本")
+    return dict(panel="群 B 已收图，等待本体共享 OCR")
+
+
+def shared_lines(v, boxes, scale):
+    lines=[]
+    for b in boxes:
+        text=b["text"].strip()
+        if not text:
+            continue
+        x,y,r,bottom=(float(b[k])*scale for k in ("x0","y0","x1","y1"))
+        if r>x and bottom>y:
+            lines.append(v.OcrLine(text,[v.OcrWord(text,x,y,r-x,bottom-y)]))
+    return v._merge_ocr_lines(lines)
+
+
+def scan(c, home, staged=None):
     import os
     # The isolated worker has a per-process address-space limit on Linux.
     for key in ("OPENBLAS_NUM_THREADS","OMP_NUM_THREADS","MKL_NUM_THREADS"):
@@ -65,8 +148,10 @@ def scan(c, home):
     v.cv2.setNumThreads(1)
     d=c["data"]
     sha=d["sha256"]
-    src=Path(c["image"])
+    src=staged or Path(c["image"])
     with v.Image.open(src) as im:
+        if staged:
+            scale=im.width/int(im.info["source_width"])
         if im.width*im.height>30000000 or im.height>12*im.width:
             raise ValueError("image dimensions")
         im.verify()
@@ -79,13 +164,18 @@ def scan(c, home):
                 token=v.compact_nickname(n)
                 if token:candidates.setdefault(token,{})[uid]=n
     # One shared page and nickname pass. Require a distinct name, never a substring.
-    ocr=SharedOcr(v)
-    cache=Path(c["image"]).parent
-    image,_=v.canonicalize_image(src,cache,sha)
-    lines,text=v.ocr_image_tiled(image,ocr,cache/"base")
+    if staged:
+        ocr=None
+        lines=shared_lines(v,d["boxes"],scale)
+        text=d["text"]
+    else:
+        ocr=SharedOcr(v)
+        cache=src.parent
+        image,_=v.canonicalize_image(src,cache,sha)
+        lines,text=v.ocr_image_tiled(image,ocr,cache/"base")
     if v.is_non_result_screenshot(text):return "跳过非结算图"
     present={v.compact_nickname(l.text) for l in lines}
-    if not present.intersection(candidates) or len(candidates)>1:
+    if not staged and (not present.intersection(candidates) or len(candidates)>1):
         present.update(v.compact_nickname(l.text) for l in
                        v.ocr_score_nickname_regions(image,lines,ocr,cache/"names"))
     def anywhere(n):
@@ -108,15 +198,21 @@ def scan(c, home):
             continue
         out=home/"crops"/uid
         analyzer=v.FishImageAnalyzer(out,ocr,aliases_root=aliases)
-        result=analyzer.analyze(src,sha,name)
-        (out/(sha+"_canonical.png")).unlink(missing_ok=True)
+        try:
+            result=analyzer.analyze(src,sha,name,shared=lines if staged else None)
+        finally:
+            (out/(sha+"_canonical.png")).unlink(missing_ok=True)
         if not result.target_found or result.ignored_reason:
             results.append(uid[-4:]+" 未找到可统计条目")
             continue
         db.register_image(sha,"",when,name)
         result.raw_text=""
         db.save_analysis(sha,result)
-        results.append(uid[-4:]+" 鱼获 "+str(len(result.fish))+" 条")
+        count=sum(f.status=="ok" for f in result.fish)
+        summary=uid[-4:]+" 鱼获 "+str(count)+" 条"
+        if result.needs_review:
+            summary+=" · 待核对 "+str(result.needs_review)+" 项"
+        results.append(summary)
     return "，".join(results)
 
 
@@ -128,15 +224,28 @@ def run(c):
 def _run(c):
     home=Path(c["storage"])
     kind=c["job"]["kind"]
-    if kind=="image":
+    if kind=="sweep":
+        sweep(home)
+        return {}
+    if kind in ("image","stage","shared"):
+        staged=pending_file(c,home) if kind=="shared" else None
         try:
-            msg=scan(c,home)
+            if kind=="stage":
+                return stage(c,home)
+            if staged and not c["data"].get("boxes"):
+                msg="群 B 共享 OCR 未返回文字，请检查主程序 OCR 日志"
+            elif staged and (not staged.is_file() or time.time()-staged.stat().st_mtime>PENDING_TTL):
+                msg="群 B 图片暂存缺失或已过期，请检查后台队列和可用空间"
+            else:
+                msg=("共享 OCR · " if staged else "")+scan(c,home,staged)
         except Exception as exc:
             detail=(" "+str(exc.name or "")[:50]) if isinstance(exc,ImportError) else ""
             msg="群 B 结算识别失败 · "+type(exc).__name__+detail
             if isinstance(exc,MemoryError):
                 msg+=" · OCR 内存不足"
-            return dict(panel=msg,log=msg)
+        finally:
+            if staged:
+                staged.unlink(missing_ok=True)
         return dict(panel=msg,log=msg)
     now=datetime.fromtimestamp(c["time"],SHANGHAI_TZ)
     if kind=="daily":
@@ -168,11 +277,13 @@ def _run(c):
         info=db.summary(start,until)
         reply=c["event"]=="on_command" and opt["reply_image"]
         if not info.has_records:
-            messages.append(name+" · "+title+"暂无有效结算图")
+            pending=(kind!="daily" and opt["auto_ocr"]
+                     and awaiting_result(home,uid,start.timestamp(),until.timestamp()))
+            messages.append(name+" · "+title+("等待共享识别" if pending else "暂无有效结算图"))
             if reply:
                 from poster_support import empty_report
                 path=reports/f"{uid}_{kind}_{time.time_ns()}.png"
-                empty_report(path,title,name,start,end,opt["auto_ocr"],c["job"].get("check_group"))
+                empty_report(path,title,name,start,end,opt["auto_ocr"],pending)
                 deliver.append(dict(to="reply",image=path.name))
             continue
         from app.fish_report import render_poster_pages

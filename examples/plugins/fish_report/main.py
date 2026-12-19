@@ -43,72 +43,36 @@ def handle(ctx):
         return dict(accepted=True,message="已保存 "+name,settings_patch={"nickname":name})
     return report(ctx)
 
-def track_cycle(ctx):
-    """6.0.x exposes send results but not the configured group roles."""
-    if not ctx["data"].get("ok") or ctx["data"].get("dry_run"):
-        return
-    uid = ctx["uid"]
-    windows = ctx["shared"].setdefault("cycles", {})
-    account = ctx["account"]
-    opening = ctx["event"] == "after_reel"
-    stamp = account.get("last_reel_ts" if opening else "last_cast_ts") or ctx["time"]
-    rows = windows.setdefault(uid, [])
-    if opening:
-        if not rows or stamp > rows[-1][0]:
-            if rows and not rows[-1][1]:
-                rows[-1][1] = stamp
-            rows.append([stamp, 0, ctx["settings"].get("result_group_b", "").strip()])
-            del rows[:-3]
-    elif rows and not rows[-1][1] and stamp >= rows[-1][0]:
-        rows[-1][1] = stamp
-
-
 def accept_image(ctx):
     data = ctx["data"]
-    targets = []
-    missing = False
-    for uid in data["targets"]:
-        profile = ctx["profiles"].get(uid)
-        if not profile or not profile["settings"]["auto_ocr"]:
-            continue
-        if data.get("image_filter") == "reel_to_cast":
-            # New hosts already selected eligible accounts at receipt time.
-            targets.append(uid)
-            continue
-        group = profile["settings"].get("result_group_b", "").strip()
-        if not group:
-            missing = True
-            continue
-        if group != data["group"] or group not in profile["cards"]:
-            continue
-        stamp = data["timestamp"]
-        rows = ctx["shared"].get("cycles", {}).get(uid, [])
-        # OneBot only supplies whole seconds. Keep the original timestamp even
-        # when downloading finished after the next cast.
-        last_cast = ctx["account"].get("last_cast_ts") if ctx["uid"] == uid else None
-        if any(bound == group and int(start) <= stamp and (not end or stamp < int(end))
-               and not (last_cast and last_cast > start and stamp >= int(last_cast))
-               for start,end,bound in rows):
-            targets.append(uid)
-    if targets:
-        return {"job":{"kind":"image","targets":targets}, "log":"群 B 收竿后收到机器人图片，已排队识别"}
-    if missing:
-        return {"log":"未设置结算群 B 群号，已跳过图片。请在对应账号下填写并保存。"}
+    if data.get("image_filter") != "reel_to_cast":
+        return
+    targets = [uid for uid in data["targets"]
+               if ctx["profiles"].get(uid, {}).get("settings", {}).get("auto_ocr")]
+    if not targets:
+        return
+    if ctx["platform"] == "android":
+        # Host queues on_image before on_ocr; only on_image carries pixels.
+        if ctx["event"] == "on_image":
+            ctx["shared"]["sweep_after"] = ctx["time"] + 300
+            return dict(job=dict(kind="stage",targets=targets),log="群 B 已收图，等待本体共享 OCR")
+        return dict(job=dict(kind="shared",targets=targets))
+    if ctx["event"] == "on_image":
+        return dict(job=dict(kind="image",targets=targets),log="群 B 已收图，PC 独立识别")
 
 
 def report(ctx):
     event = ctx["event"]
-    if event in ("after_reel","after_cast"):
-        if not ctx.get("image_filter"):
-            track_cycle(ctx)
-        return
     if event == "on_timer":
         hour_now = int(ctx["time"] + 8*3600) // 3600
         if any(p["settings"]["daily"] and hour_now%24 == p["settings"]["hour"]
                for p in ctx["profiles"].values()) and ctx["shared"].get("hour") != hour_now:
             ctx["shared"]["hour"] = hour_now
             return {"job":{"kind":"daily","hour":hour_now}}
-    elif event == "on_image":
+        if 0 < ctx["shared"].get("sweep_after",0) <= ctx["time"]:
+            ctx["shared"].pop("sweep_after")
+            return {"job":{"kind":"sweep"}}
+    elif event in ("on_image","on_ocr"):
         return accept_image(ctx)
     elif event == "on_panel":
         return {"job":{"kind":"today"}}
@@ -123,10 +87,6 @@ def report(ctx):
             return {"action":"HANDLED", "reply":"发送 今日鱼获 0 至 6 选择样式。0 原版自动，1 落日海湾，2 月下锦鲤，3 像素渔场，4 深海声呐，5 原版长图，6 原版收藏宽图"}
         period = {"/昨日鱼获":"yesterday", "/鱼获周报":"week"}.get(ctx["data"]["command"], "today")
         result = {"action":"HANDLED", "job":{"kind":period, "style":arg}}
-        if not ctx.get("image_filter") and ctx["settings"]["auto_ocr"]:
-            group = ctx["settings"].get("result_group_b","").strip()
-            if not group or group not in ctx["profiles"][ctx["uid"]]["cards"]:
-                result["job"]["check_group"] = True
         if not ctx["settings"]["reply_image"]:
             result["reply"] = "原群回图已关闭。请在插件面板查看结果，或开启「查询后在原群回复图片」并保存。"
         result["log"] = "收到鱼获查询 · " + period + (" · 原群回图" if ctx["settings"]["reply_image"] else " · 仅面板")

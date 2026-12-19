@@ -60,7 +60,7 @@
   },
   "result_group_b": {
     "type": "string",
-    "label": "结算群 B 群号（旧本体必填，多账号可分别设置）",
+    "label": "旧版群号（仅保留配置，现自动使用本体群 B）",
     "default": ""
   }
 }
