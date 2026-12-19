@@ -1,4 +1,4 @@
-"""Opt-in FishMeow / FishDroid 6.1.0 and 6.1.1 group reply adapter."""
+"""Automatic FishMeow / FishDroid 6.1.0 and 6.1.1 group reply adapter."""
 import hashlib
 import json
 import os
@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 POLICY = "config/all_group_commands.json"
 HOST = ("app/commands.py", "app/plugins_530.py", "anchor-runtime/anchor/onebot.cjs")
 VERSIONED = "app/plugins_6_1_1.py"
+DEFAULT_ACTION = "安装并允许全群回复"
 OPTIONS = ("备份并安装", "安装并允许全群回复", "还原备份")
 
 
@@ -58,7 +59,7 @@ def atomic(path, data):
 
 def transform(raw, table, name):
     # Upgrade a stock install or the verified 1.2.5 intermediate, never arbitrary source.
-    for _ in range(3):
+    for _ in range(4):
         result = transform_once(raw, table, name)
         if result == raw:
             return raw
@@ -179,7 +180,7 @@ def install(root, commands, restore=False, *, hook=False):
     except Exception:
         for path in reversed(done):
             atomic(path, changes[path][0])
-        if not restore and previous is not None:
+        if not restore:
             atomic(index, previous)
         raise
     note = "适配已还原" if restore else "适配已安装"
@@ -198,32 +199,32 @@ def apply_request(ctx):
           and Path(ctx["storage"]).resolve() == local(root, "plugin-data/fish_report/files"),
           "需要在已安装的完整版中执行")
     row = json.loads(local(root, "plugins/installed.json").read_bytes())["fish_report"]
-    action = row["settings"].get("host_compat", "保持现状")
+    action = row["settings"].get("host_compat", DEFAULT_ACTION)
     check(row["enabled"] is (not hook) and row["mode"] == "enhance"
           and row["sha256"] == ctx["sha256"]
           and sha(package.read_bytes()) == ctx["sha256"], "安装包或启用状态已改变")
     # The host verifies the package signature before it starts the worker.
     with zipfile.ZipFile(package) as z:
         m = json.loads(z.read("manifest.json"))
-        check(m["id"] == "fish_report" and m["version"] == "1.2.7" and "manifest.sig" in z.namelist(),
+        check(m["id"] == "fish_report" and m["version"] == "1.2.8" and "manifest.sig" in z.namelist(),
               "需要官方签名包")
         for file in ("install.py", "changes.json"):
             check(z.read("resources/report_compat/" + file) == (HERE / file).read_bytes(), "适配资源不匹配")
-    if hook and (action not in OPTIONS or not row["accounts"]):
-        return dict(ok=True, changed=False, panel="未改动本体。需要全群查询时，请选择「安装并允许全群回复」并保存启用")
-    check(row["accounts"] and action in OPTIONS and (hook or ctx["job"].get("action") == action),
+    if hook and action == "保持现状":
+        return dict(ok=True, changed=False, panel="已保留原设置，未修改本体")
+    check(action in OPTIONS and (hook or (row["accounts"] and ctx["job"].get("action") == action)),
           "全群适配选项已变化")
-    if hook and ctx["platform"] == "android":
-        # A Python-only exec cannot restart Android's shared anchor guard reliably.
-        # Apply the saved choice in on_start after the user enables the plugin.
-        return dict(ok=True, changed=False,
-                    panel="已保留适配选项。请保存启用，若文件有更新，请在收竿后停止并重新启动钓鱼服务")
     result = install(root, m["commands"] + list(m["aliases"]), action == "还原备份", hook=hook)
     if hook:
         changed, message = result
+        if changed and ctx["platform"] == "android":
+            # 6.1.1 uses changed to schedule a Python-only exec. Its shared QQ guard
+            # needs a full service restart or the old account process may stay offline.
+            return dict(ok=True, changed=False, files_changed=True,
+                        panel=message.split("，")[0] + "，收竿后请在首页停止并重新启动钓鱼服务，再授权启用")
         return dict(ok=True, changed=changed, panel=message)
     message = result
-    if action != "还原备份":
+    if action != "还原备份" and "请重启" not in message:
         message += " · " + status(ctx)
     return message
 
@@ -233,7 +234,7 @@ def status(ctx):
     root = Path(ctx["path"]).resolve().parents[1]
     row = json.loads(local(root, "plugins/installed.json").read_bytes())["fish_report"]
     if not ctx["job"].get("loaded"):
-        if row["settings"].get("host_compat", "保持现状") == "保持现状":
+        if row["settings"].get("host_compat", DEFAULT_ACTION) == "保持现状":
             return "未加载全群适配，需要时请选择「安装并允许全群回复」并保存启用"
         return "全群模块未加载，请核对安装日志并重启服务和锚"
     files = json.loads((HERE / "changes.json").read_bytes())
@@ -248,6 +249,6 @@ def status(ctx):
     note = "锚文件已更新 %d/%d" % (count, len(row["accounts"]))
     if count != len(row["accounts"]):
         note += "，请重启对应账号的内置锚"
-    if row.get("groups") and row["settings"].get("host_compat") != "安装并允许全群回复":
+    if row.get("groups") and row["settings"].get("host_compat", DEFAULT_ACTION) != "安装并允许全群回复":
         return note + " · 指定群限制生效，跨群请选「安装并允许全群回复」"
     return note + " · 已允许本人和管理员跨群查询"

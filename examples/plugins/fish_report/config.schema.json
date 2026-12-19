@@ -36,9 +36,20 @@
   "host_compat": {
     "type": "select",
     "scope": "global",
-    "label": "6.1.0 / 6.1.1 内置锚全群查询与回图适配（会修改本体，需重启主程序和锚）",
-    "default": "保持现状",
-    "options": ["保持现状", "备份并安装", "安装并允许全群回复", "还原备份"]
+    "label": "全群查询与回图（默认备份并修改 6.1.0 / 6.1.1 本体与内置锚）",
+    "default": "安装并允许全群回复",
+    "options": [
+      "安装并允许全群回复",
+      "保持现状",
+      "备份并安装",
+      "还原备份"
+    ]
+  },
+  "blacklist_groups": {
+    "type": "string",
+    "scope": "global",
+    "label": "查询黑名单（含群 A、B，群号用逗号或空格分隔，留空不限制）",
+    "default": ""
   },
   "daily": {
     "type": "boolean",

@@ -1,7 +1,7 @@
 {
   "api_version": 4,
   "min_core_version": "6.1.0",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "install_patch": true,
   "hot_reload": true,
   "name": "今日鱼获·完整版",

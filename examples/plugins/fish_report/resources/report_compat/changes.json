@@ -132,6 +132,19 @@
         "        parts[0] = parts[0].replace(\"\\u200b\",\"\").lstrip(\"\\ufeff\")\n",
         "        if parts[0].startswith(\"／\"):\n",
         "            parts[0] = \"/\" + parts[0][1:]\n"
+      ],
+      [
+        "        if name == \"fish_report\":\n",
+        "            settings = self.config[name][\"settings\"]\n",
+        "            groups = re.split(r\"[\\s,，、;；]+\", settings.get(\"blacklist_groups\", \"\").strip())\n",
+        "            if group in groups or any(g and not re.fullmatch(r\"[1-9][0-9]*\", g) for g in groups):\n",
+        "                return False\n"
+      ],
+      [
+        "        row = self.config[name]\n",
+        "        default = \"安装并允许全群回复\" if name == \"fish_report\" and \"blacklist_groups\" in self.entries[name][\"schema\"] else None\n",
+        "        if (row.get(\"groups\",{}).get(uid) is not None\n",
+        "                and row[\"settings\"].get(\"host_compat\", default) != \"安装并允许全群回复\"):\n"
       ]
     ],
     "versions": {
@@ -382,6 +395,36 @@
             1830,
             0,
             22
+          ]
+        ]
+      },
+      "cea9adc6771a4eb49356db39657fc91154191ad3422c7dbb1afabfb34f513864": {
+        "after": "df1c65e389e1ede825166dd3bb7bf11051ed0bbe20abb127caa947f035580fda",
+        "edits": [
+          [
+            170,
+            0,
+            23
+          ],
+          [
+            175,
+            4,
+            24
+          ]
+        ]
+      },
+      "de8ef6f770a5d8299427aa476fe8de120728c4439f6f45608c178f33b30ce84a": {
+        "after": "e4110c850bbb99fd1e42c34ce42f635de32a472fc3513044d99088a3d36dbc55",
+        "edits": [
+          [
+            170,
+            0,
+            23
+          ],
+          [
+            175,
+            4,
+            24
           ]
         ]
       }
@@ -849,6 +892,14 @@
       "e3c28fcdd97d4ca75399e93adbf802145691ab7b421457cacaeab29fa2bd5fe5": {
         "after": "bcbb6601d90f3f11cdaa8a93120e0e9c69b94e5aff48400c56ab57020e4e1a4c",
         "base": "14e422c265f290205a180d15032c7a42449b1938375a77c4890186041b79c9f2"
+      },
+      "1f127cc8b2189507ec6aa98ad19b72c92af06d9846b2cd6f272c870fdc54906c": {
+        "after": "d97007dabcfc718b412b7314d443f022c76270f648e150efebbd3a10f6ce6aba",
+        "base": "cea9adc6771a4eb49356db39657fc91154191ad3422c7dbb1afabfb34f513864"
+      },
+      "bcbb6601d90f3f11cdaa8a93120e0e9c69b94e5aff48400c56ab57020e4e1a4c": {
+        "after": "9c5237f5bfe2af9613f33ce3809c030b23344b64fcfc2cfe9d972e19ff203c2a",
+        "base": "de8ef6f770a5d8299427aa476fe8de120728c4439f6f45608c178f33b30ce84a"
       }
     }
   }

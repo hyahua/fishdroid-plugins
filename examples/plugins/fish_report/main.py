@@ -25,9 +25,22 @@ def record_nickname(boxes):
                 matches.append(name)
     return matches[0] if len(matches)==1 else ""
 
+def blocked_groups(settings):
+    tokens = re.split(r"[\s,，、;；]+", settings.get("blacklist_groups", "").strip())
+    if any(g and not re.fullmatch(r"[1-9][0-9]*", g) for g in tokens):
+        return None
+    return set(tokens) - {""}
+
+
 def handle(ctx):
+    if ctx["event"] in ("on_start", "on_command"):
+        blocked = blocked_groups(ctx["settings"])
+        if blocked is None:
+            return {"panel":"黑名单群号格式有误，已暂停群查询。请用逗号或空格分隔纯数字群号。"}
+        if ctx["event"] == "on_command" and str(ctx["data"].get("group")) in blocked:
+            return {}
     if ctx["event"] == "on_start":
-        action = ctx["settings"].get("host_compat", "保持现状")
+        action = ctx["settings"].get("host_compat", "安装并允许全群回复")
         if (action in ("备份并安装", "安装并允许全群回复", "还原备份") and not ctx.get("debug")
                 and ctx.get("mode") == "enhance"):
             loaded = "group_reply_v2" in ctx.get("capabilities", ())
