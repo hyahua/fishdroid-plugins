@@ -21,7 +21,16 @@ async def exercise(source, root):
     p = SimpleNamespace(VERSION="6.1.0", _accounts={"11": {}, "12": {}},
                         _all_uins=lambda: ["11", "12"], anchor_entries={}, hubs={},
                         _acc_get_for=lambda uid,k,d: "1234" if k=="group_a" else d)
-    h = p.plugins = ph.Plugins(p, root)
+    manager = ph.Plugins
+    if "--install-hook" in sys.argv:
+        from app.plugin_install import InstallHooks
+        class ConsolePlugins(InstallHooks, ph.Plugins):
+            async def _restart_after_patch(self, name, package, updater):
+                self.reboots.append((name, package))
+        manager = ConsolePlugins
+        p.cloud_updater = SimpleNamespace(install_lock=asyncio.Lock(), task=None, draining=False)
+    h = p.plugins = manager(p, root)
+    h.reboots = []
     if "--android" in sys.argv:
         h.platform = "android"
     async def local(path, limit):
@@ -35,6 +44,20 @@ async def exercise(source, root):
     try:
         await h.extras(dict(action="download", id=NAME, confirm=package))
         assert not h.config[NAME]["enabled"] and not (root/lc.MODULE).exists()
+        if "--install-hook" in sys.argv:
+            request = dict(action="install_patch", id=NAME, confirm=package)
+            result = await h.change(request)
+            assert result["restart_pending"] and not h.config[NAME]["enabled"]
+            await h.patch_restart
+            assert h.reboots == [(NAME,package)] and (root/lc.HELPER).exists()
+            try:
+                await h.change(request)
+                raise AssertionError("duplicate install callback accepted")
+            except ValueError:
+                pass
+            await h.extras(dict(action="download", id=NAME, confirm=package))
+            assert not (await h.change(request))["restart_pending"]
+            assert h.reboots == [(NAME,package)]
         async def save(mode="takeover", **settings):
             config = dict(enabled=True, accounts=["11","12"], mode=mode, settings=settings)
             await h.change(dict(action="save", id=NAME, config=config, confirm=package))
@@ -43,10 +66,11 @@ async def exercise(source, root):
                 if not h.jobs and all(t.done() for t in h.runners.values()):
                     return
             raise AssertionError(list(h.logs)[-4:])
-        await save("observe")
-        assert not (root/lc.HELPER).exists()
-        await save(install_patch=False)
-        assert not (root/lc.HELPER).exists()
+        if "--install-hook" not in sys.argv:
+            await save("observe")
+            assert not (root/lc.HELPER).exists()
+            await save(install_patch=False)
+            assert not (root/lc.HELPER).exists()
         await save()
         print(h.platform, h.cards.get(NAME), flush=True)
         assert (root/lc.HELPER).is_file(), list(h.logs)[-6:]

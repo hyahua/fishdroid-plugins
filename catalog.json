@@ -6,7 +6,7 @@
       "min_core_version": "6.1.0",
       "id": "better_items",
       "name": "更好的道具",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "platforms": [
         "windows",
         "android"
@@ -29,8 +29,9 @@
         "control_cast"
       ],
       "hot_reload": true,
-      "size": 20614,
-      "sha256": "3eec0746353d84eac89e958e587fb3598667f54ce8100216d8d807339bfe6ae3",
+      "install_patch": true,
+      "size": 21725,
+      "sha256": "fb0e97deb0867662652d6eab6f9391a5743c51d56f419a1c68131230b8f56295",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip"
     },
     {

@@ -158,9 +158,9 @@ def changes(root):
         "web/ui-12.html": [
             ('>道具列表</button>', '>道具管理</button>'),
             # handle_ui 会重写 ?v=，独立的查询参数让浏览器重新获取补丁脚本。
-            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1200&amp;v='),
-            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1200&amp;v='),
-            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1200&amp;v=')],
+            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1201&amp;v='),
+            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1201&amp;v='),
+            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1201&amp;v=')],
         "web/assets/console-pc.js": [
             ("道具列表", "道具管理", None),
             ("overflowText: cfg.stamina_overflow_enable", 'overflowText: cfg.better_items ? "按药品设置" : cfg.stamina_overflow_enable')],
@@ -316,10 +316,16 @@ def install_for_plugin(ctx):
     index = root / lc.INDEX
     previous = index.read_bytes()
     row = json.loads(previous).get(lc.NAME, {})
+    installing = ctx["event"] == "on_install"
     settings = row.get("settings", {})
-    restore = settings.get("restore_patch", False)
-    if (not row.get("enabled") or row.get("mode") != "takeover"
-            or ctx["uid"] not in row.get("accounts", []) or row.get("sha256") != package
+    restore = not installing and settings.get("restore_patch", False)
+    if row.get("sha256") != package:
+        raise ValueError("插件已变化")
+    if installing:
+        if row.get("enabled") is not False or ctx.get("uid") or ctx["job"].get("install_patch") is not True:
+            raise ValueError("不是本次已确认的安装任务")
+    elif (not row.get("enabled") or row.get("mode") != "takeover"
+            or ctx["uid"] not in row.get("accounts", [])
             or not (restore or settings.get("install_patch", True))):
         raise ValueError("启用状态已变化")
     ops, hashes = plan(root, code, package, restore)
@@ -328,8 +334,59 @@ def install_for_plugin(ctx):
     lc.commit(root, ops)
     if restore:
         lc.cleanup(root, hashes)
-        return "道具补丁已还原，请重启服务。"
+        return "道具补丁已还原，请重启服务。", False
+    if not ops:
+        return "道具补丁已就绪，请授权群 A，在账号列表打开道具管理。", False
+    if installing:
+        return "已备份并安装道具补丁，等待收竿后自动重启控制台。", True
+    if ctx["platform"] == "windows" and request_pc_restart(root, package):
+        return "道具补丁安装成功，正在重启控制台。服务恢复后请刷新页面。", True
     restart = "请在 FishDroid 停止并重新启动服务" if ctx["platform"] == "android" else "请退出并重启 FishMeow"
-    if ops:
-        return "已备份并安装道具补丁，" + restart + "，再打开账号列表 → 道具管理。"
-    return "道具补丁已就绪。首次安装后需重启服务，请授权群 A，在账号列表打开道具管理。"
+    return "道具补丁安装成功，当前控制台未自动重启。" + restart + "，再打开账号列表 → 道具管理。", True
+
+
+def request_pc_restart(root, package):
+    """兼容没有安装钩子的旧版 PC。只向当前宿主的本机接口发送一次请求。"""
+    import http.client
+    import os
+    import time
+
+    def local(method, url):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        try:
+            conn.request(method, url, body=b"{}" if method == "POST" else None,
+                         headers={"Content-Type": "application/json"})
+            response = conn.getresponse()
+            if response.status != 200:
+                raise ValueError("控制台拒绝请求")
+            return json.loads(response.read(4*1024*1024))
+        finally:
+            conn.close()
+
+    try:
+        if int((root/"logs/app.pid").read_text("ascii")) != os.getppid():
+            return False
+        config = lc.content(root/"config/plugin.json")
+        port = int(json.loads(config or b"{}").get("webui_port", 6190))
+        if not 1 <= port <= 65535:
+            return False
+        for attempt in range(30):
+            if attempt:
+                time.sleep(1)
+            status = local("GET", "/api/status?light=1")
+            if status.get("version") != "6.1.0":
+                return False
+            if all(a.get("phase") != "wait_bite" and time.time() - max(
+                    a.get("last_cast_ts") or 0, a.get("last_send_ts") or 0) >= 5
+                    for a in status["accounts"]):
+                break
+        else:
+            return False
+        manager = local("GET", "/api/plugins")
+        if not any(r["manifest"]["id"] == lc.NAME and r["manifest"]["signed"]
+                   and r["config"]["sha256"] == package and r["active"]
+                   and r["config"]["mode"] == "takeover" for r in manager["plugins"]):
+            return False
+        return local("POST", "/api/system/restart").get("restarting") is True
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
+        return False
