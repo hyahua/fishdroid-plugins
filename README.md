@@ -4,7 +4,7 @@
 
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
-| [更好的道具](examples/plugins/better_items/) | 6.1.0 · Android / Windows | 1.2.1 · 模式、保留数量、单药溢出和归元追加双生。新版控制台安装补丁后自动重启 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
+| [更好的道具](examples/plugins/better_items/) | 6.1.0 · Android / Windows | 1.2.2 · 兼容 6.1.0 和 6.1.1，支持模式、保留数量、单药溢出和归元追加双生 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.1.0 · Android / Windows | 1.3.0 · 自动查塘、金币优选。启用时默认自动安装切群补丁，首次安装需重启服务 | [下载完整签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [今日鱼获·完整版](examples/plugins/fish_report/) | 6.1.0 | 1.2.6 · 手机与电脑统一字体，支持保留群 B 收图限制并在全群回复 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
@@ -37,7 +37,7 @@
 
 已发布的 6.1.0 旧核心会在首次启用时补装。Windows 尝试通过本机接口重启，未成功时需手动重启。旧 Android 需在 FishDroid 停止再启动服务。刷新默认控制台，在「账号列表 → 道具管理」设置。手机窄屏会按道具显示卡片。
 
-**旧版升级**　使用 1.2.0 市场版或 [Windows 1.1.0 联合安装版](standalone/better_items/) 的用户请先在控制台卸载旧版，重启服务后再安装市场版。道具设置会保留。安装器会备份并修改主程序文件，详见[安装顺序、权限与卸载说明](examples/plugins/better_items/)。
+**旧版升级**　若 6.1.1 上的 1.2.1 提示「仅支持 6.1.0」且补丁未安装，可直接覆盖升级。已装过补丁的用户请先在控制台卸载旧版，重启服务后再安装市场版。道具设置会保留。详见[安装顺序、权限与卸载说明](examples/plugins/better_items/)。
 
 ## 表格内签名插件的安装
 

@@ -1,4 +1,4 @@
-"""FishMeow / FishDroid 6.1.0 的道具补丁。只由签名插件后台任务调用。"""
+"""FishMeow / FishDroid 6.1.0 和 6.1.1 的道具补丁。只由签名插件后台任务调用。"""
 import hashlib
 import json
 import zipfile
@@ -6,6 +6,14 @@ from pathlib import Path
 from . import lifecycle as lc
 
 HERE = Path(__file__).resolve().parent
+SUPPORTED = ("6.1.0", "6.1.1")
+
+
+def core_version(main):
+    versions = [v for v in SUPPORTED if f'VERSION = "{v}"' in main.splitlines()]
+    if len(versions) != 1:
+        raise ValueError("仅支持 6.1.0 和 6.1.1")
+    return versions[0]
 
 
 def read(name):
@@ -158,9 +166,9 @@ def changes(root):
         "web/ui-12.html": [
             ('>道具列表</button>', '>道具管理</button>'),
             # handle_ui 会重写 ?v=，独立的查询参数让浏览器重新获取补丁脚本。
-            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1201&amp;v='),
-            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1201&amp;v='),
-            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1201&amp;v=')],
+            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1202&amp;v='),
+            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1202&amp;v='),
+            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1202&amp;v=')],
         "web/assets/console-pc.js": [
             ("道具列表", "道具管理", None),
             ("overflowText: cfg.stamina_overflow_enable", 'overflowText: cfg.better_items ? "按药品设置" : cfg.stamina_overflow_enable')],
@@ -221,19 +229,20 @@ def changes(root):
 
     # 云更新会保留旧文件，要按入口的实际导入和静态资源路由选择补丁目标。
     main = (root / "app/main.py").read_text("utf8")
-    if 'VERSION = "6.1.0"' not in main.splitlines():
-        raise ValueError("仅支持 6.1.0")
-    for old, versioned, symbol in [
-        ("items", "items_6_1_0", "ItemsMixin"),
-        ("runtime_524", "runtime_6_1_0", "RuntimeMixin"),
-        ("plugins_530", "plugins_6_1_0", "Plugins"),
+    suffix = core_version(main).replace(".", "_")
+    imports = {line.split(",")[0] for line in main.splitlines() if line.startswith("from .")}
+    for old, prefix, symbol in [
+        ("items", "items", "ItemsMixin"),
+        ("runtime_524", "runtime", "RuntimeMixin"),
+        ("plugins_530", "plugins", "Plugins"),
     ]:
-        if f"from .{versioned} import {symbol}" in main:
+        versioned = f"{prefix}_{suffix}"
+        if f"from .{versioned} import {symbol}" in imports:
             rules = edits.pop(f"app/{old}.py")
             if symbol == "Plugins":
-                rules[0] = tuple(part.replace("plugin_api4 as", "plugin_api4_6_1_0 as") for part in rules[0])
+                rules[0] = tuple(part.replace("plugin_api4 as", f"plugin_api4_{suffix} as") for part in rules[0])
             edits[f"app/{versioned}.py"] = rules
-        elif f"from .{old} import {symbol}" not in main:
+        elif f"from .{old} import {symbol}" not in imports:
             raise ValueError("无法确认主程序的 " + symbol + " 入口")
     override = "web/assets/item-list-5238.js"
     if override in main and (root / override).is_file():
@@ -370,11 +379,12 @@ def request_pc_restart(root, package):
         port = int(json.loads(config or b"{}").get("webui_port", 6190))
         if not 1 <= port <= 65535:
             return False
+        version = core_version((root/"app/main.py").read_text("utf8"))
         for attempt in range(30):
             if attempt:
                 time.sleep(1)
             status = local("GET", "/api/status?light=1")
-            if status.get("version") != "6.1.0":
+            if status.get("version") != version:
                 return False
             if all(a.get("phase") != "wait_bite" and time.time() - max(
                     a.get("last_cast_ts") or 0, a.get("last_send_ts") or 0) >= 5

@@ -19,7 +19,7 @@ class Handler(BaseHTTPRequestHandler):
             data = dict(plugins=[dict(manifest=dict(id="better_items", signed=True),
                                       config=dict(sha256="test", mode="takeover"), active=True)])
         elif self.path == "/api/status?light=1":
-            data = dict(version="6.1.0", accounts=[])
+            data = dict(version=self.server.core_version, accounts=[])
         else:
             self.send_error(404)
             return
@@ -44,9 +44,16 @@ if __name__ == "__main__":
         root = Path(tmp)
         (root/"config").mkdir()
         (root/"logs").mkdir()
+        (root/"app").mkdir()
         (root/"logs/app.pid").write_text(str(os.getppid()))
         (root/"config/plugin.json").write_text(json.dumps(dict(webui_port=server.server_port)))
-        assert not request_pc_restart(root,"other") and not sent
-        assert request_pc_restart(root,"test") and sent == ["/api/system/restart"], sent
+        for version in ("6.1.0", "6.1.1"):
+            sent.clear()
+            (root/"app/main.py").write_text(f'VERSION = "{version}"')
+            server.core_version = "6.1.2"
+            assert not request_pc_restart(root,"test") and not sent
+            server.core_version = version
+            assert not request_pc_restart(root,"other") and not sent
+            assert request_pc_restart(root,"test") and sent == ["/api/system/restart"], sent
         server.shutdown()
     print("OK legacy restart only on signed active package match")

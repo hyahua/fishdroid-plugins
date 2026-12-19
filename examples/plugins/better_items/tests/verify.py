@@ -1,21 +1,24 @@
 """由 market.py 在宿主重启后执行，校验道具策略及控制台卸载。"""
-import asyncio, contextvars, importlib, json, subprocess, sys, time
+import asyncio, contextvars, json, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from core import load_core
+
 source, root = map(Path,sys.argv[1:3])
 assert root.parent.name.startswith("bi-test-") and root.name=="core" and root!=source
 sys.path.insert(0,str(root))
-main = (root / "app/main.py").read_text("utf8")
-ph = importlib.import_module("app.plugins_6_1_0" if "from .plugins_6_1_0 import" in main else "app.plugins_530")
-ItemsMixin = importlib.import_module("app.items_6_1_0" if "from .items_6_1_0 import" in main else "app.items").ItemsMixin
-RuntimeMixin = importlib.import_module("app.runtime_6_1_0" if "from .runtime_6_1_0 import" in main else "app.runtime_524").RuntimeMixin
+version, module = load_core(root)
+ph = module("Plugins")
+ItemsMixin = module("ItemsMixin").ItemsMixin
+RuntimeMixin = module("RuntimeMixin").RuntimeMixin
 from app import better_items as b, better_lifecycle as lc, item_catalog as cat
 from app.item_policy import get_item_policy
 from app.webui import items_api
 list_js=next(n for n in lc.FILES if "/item-list" in n)
 package=root/"plugins"/(lc.PACKAGE+".zip")
-m=ph.unpack(package.read_bytes(),root/"plugins","6.1.0","android" if "--android" in sys.argv else "windows")
+m=ph.unpack(package.read_bytes(),root/"plugins",version,"android" if "--android" in sys.argv else "windows")
 assert m["trusted"] and m["signed"]
 original_trust=b"2"*64
 
@@ -145,7 +148,7 @@ for n in lc.FILES:
 if "--ui" in sys.argv:
     subprocess.run(["node",str(HERE/"verify.cjs"),str(root/list_js)],input=json.dumps(data).encode(),check=True)
 exec((HERE/"twin_test.py").read_text("utf8"))
-p.VERSION="6.1.0"
+p.VERSION=version
 manager=ph.Plugins(p,root)
 assert b.NAME in manager.entries and manager.entries[b.NAME]["trusted"]
 async def restart():

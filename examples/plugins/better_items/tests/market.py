@@ -1,6 +1,5 @@
 """在临时核心上走市场读取、安装、启用、进程重启与还原。网络请求使用仓库文件。"""
 import asyncio
-import importlib
 import shutil
 import subprocess
 import sys
@@ -9,6 +8,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from core import load_core
+
 REPO = HERE.parents[3]
 NAME = "better_items"
 
@@ -16,9 +18,13 @@ NAME = "better_items"
 async def exercise(source, root):
     sys.path[:0] = [str(root), str(HERE.parent / "resources")]
     from host import install, lifecycle as lc
-    main = (root / "app/main.py").read_text("utf8")
-    ph = importlib.import_module("app.plugins_6_1_0" if "from .plugins_6_1_0 import" in main else "app.plugins_530")
-    p = SimpleNamespace(VERSION="6.1.0", _accounts={"11": {}, "12": {}},
+    version, module = load_core(root)
+    ph = module("Plugins")
+    assert version in ("6.1.0", "6.1.1")
+    targets = install.changes(root)
+    for symbol in ("Plugins", "ItemsMixin", "RuntimeMixin"):
+        assert Path(module(symbol).__file__).relative_to(root).as_posix() in targets
+    p = SimpleNamespace(VERSION=version, _accounts={"11": {}, "12": {}},
                         _all_uins=lambda: ["11", "12"], anchor_entries={}, hubs={},
                         _acc_get_for=lambda uid,k,d: "1234" if k=="group_a" else d)
     manager = ph.Plugins
@@ -72,7 +78,7 @@ async def exercise(source, root):
             await save(install_patch=False)
             assert not (root/lc.HELPER).exists()
         await save()
-        print(h.platform, h.cards.get(NAME), flush=True)
+        print(version, h.platform, ph.__name__, h.cards.get(NAME), flush=True)
         assert (root/lc.HELPER).is_file(), list(h.logs)[-6:]
         files = list(install.changes(root)) + [lc.MODULE,lc.HELPER]
         first = {n:(root/n).read_bytes() for n in files}
