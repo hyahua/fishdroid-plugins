@@ -2,6 +2,40 @@
   "schema_version": 1,
   "plugins": [
     {
+      "api_version": 4,
+      "min_core_version": "6.1.0",
+      "id": "auto_pond",
+      "name": "自动查鱼塘",
+      "version": "1.2.2",
+      "platforms": [
+        "windows"
+      ],
+      "scope": "account",
+      "mode": "enhance",
+      "storage": "persistent",
+      "events": [
+        "on_schedule",
+        "on_panel",
+        "on_task_error",
+        "on_task_done"
+      ],
+      "schedules": {
+        "pond": "00:00"
+      },
+      "permissions": [
+        "panel",
+        "background_task",
+        "send_group",
+        "read_images"
+      ],
+      "modules": [
+        "PIL"
+      ],
+      "size": 8754,
+      "sha256": "9cce602ea1d130a3f60de2f2cc2b0f2822d8a41de0c4de2b63587ff2078c9ee1",
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip"
+    },
+    {
       "id": "poetry_offering",
       "name": "诗词献祭",
       "version": "1.0.1",

@@ -1,0 +1,37 @@
+{
+  "enabled_all": {
+    "label": "允许通过本机 OneBot 向所有含该机器人的群发查询（独立于主程序干跑）",
+    "type": "boolean",
+    "default": false
+  },
+  "auto_switch": {
+    "label": "午夜优选金币鱼塘并修改全局群 B（须安装配套补丁）",
+    "type": "boolean",
+    "scope": "global",
+    "default": false
+  },
+  "extra_groups": {
+    "label": "补查群号（多个用逗号或空格分隔，仍需核验双方在群）",
+    "type": "string",
+    "default": ""
+  },
+  "bot": {
+    "label": "钓鱼机器人 QQ",
+    "type": "string",
+    "default": ""
+  },
+  "window": {
+    "label": "每群等待回图秒数",
+    "type": "integer",
+    "min": 3,
+    "max": 30,
+    "default": 12
+  },
+  "http_port": {
+    "label": "本机 OneBot HTTP 端口",
+    "type": "integer",
+    "min": 1,
+    "max": 65535,
+    "default": 3000
+  }
+}

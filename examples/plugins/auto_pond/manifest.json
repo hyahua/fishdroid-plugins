@@ -1,0 +1,31 @@
+{
+  "api_version": 4,
+  "min_core_version": "6.1.0",
+  "id": "auto_pond",
+  "name": "自动查鱼塘",
+  "version": "1.2.2",
+  "platforms": [
+    "windows"
+  ],
+  "scope": "account",
+  "mode": "enhance",
+  "storage": "persistent",
+  "events": [
+    "on_schedule",
+    "on_panel",
+    "on_task_error",
+    "on_task_done"
+  ],
+  "schedules": {
+    "pond": "00:00"
+  },
+  "permissions": [
+    "panel",
+    "background_task",
+    "send_group",
+    "read_images"
+  ],
+  "modules": [
+    "PIL"
+  ]
+}
