@@ -217,6 +217,14 @@ def scan(c, home, staged=None):
 
 
 def run(c):
+    if c["job"].get("kind") == "compat":
+        from report_compat.install import apply_request
+        try:
+            note = apply_request(c)
+        except Exception as exc:
+            detail = str(exc) if type(exc) is ValueError else type(exc).__name__
+            note = "适配未完成 · " + detail[:110]
+        return dict(panel=note, log=note)
     from poster_support import run_checked
     return run_checked(_run, c)
 

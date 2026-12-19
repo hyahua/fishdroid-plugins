@@ -1,0 +1,711 @@
+{
+  "app/commands.py": {
+    "replacements": [
+      [
+        "            if group_id and getattr(self, \"plugins\", None) and \"on_command\" in self.plugins.subs:\n"
+      ]
+    ],
+    "versions": {
+      "021f42cb2f0dec6b4ea338d905abc5ac150a8e6a1139e51b870f3741164f3c91": {
+        "after": "a51a6fd7e23917eb774da99ded2484f1fcfa68706763505a2db26af8c03b756d",
+        "edits": [
+          [
+            471,
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "app/plugins_530.py": {
+    "replacements": [
+      [
+        "\n",
+        "    def command_permitted(self,name,uid,group,command,sender):\n",
+        "        # Only user-initiated commands and their original-group replies can opt in.\n",
+        "        if not group or not uid:\n",
+        "            return False\n",
+        "        if self.permitted(name,uid,group):\n",
+        "            return True\n",
+        "        if (not sender or not re.fullmatch(r\"[1-9][0-9]*\",group)\n",
+        "                or self.config[name].get(\"groups\",{}).get(uid) is not None\n",
+        "                or command not in self.all_group_commands.get(name,())):\n",
+        "            return False\n",
+        "        return sender == uid or sender in self.p._global_admin_ids() or sender in self.p._admin_qq_for(uid)\n"
+      ],
+      [
+        "    def enqueue(self,name,event,uid,payload,job,media,command_sender=None):\n"
+      ],
+      [
+        "        queue.append((event,uid,payload,job,time.monotonic(),command_sender,media))\n"
+      ],
+      [
+        "            event,uid,data,job,enqueued,command_sender,media=queue.popleft()\n"
+      ],
+      [
+        "                    # Host-only identity, never supplied by or exposed to the worker.\n",
+        "                    msg[\"command_sender\"]=command_sender\n"
+      ],
+      [
+        "        def allowed_group(dest):\n",
+        "            if item.get(\"to\")==\"reply\":\n",
+        "                return (dest==msg[\"data\"].get(\"group\") and msg[\"event\"]==\"on_command\"\n",
+        "                        and \"reply\" in perms and self.command_permitted(\n",
+        "                            name,uid,dest,msg[\"data\"].get(\"command\"),msg.get(\"command_sender\")))\n",
+        "            return self.permitted(name,uid,dest)\n",
+        "\n"
+      ],
+      [
+        "            require(item.get(\"to\")==\"reply\" and allowed_group(group))\n"
+      ],
+      [
+        "                    if not private and not allowed_group(dest):\n"
+      ],
+      [
+        "                                lambda:self.live(name,generation) and self.active(name,uid) and allowed_group(dest))\n"
+      ],
+      [
+        "        self.all_group_commands = {}\n",
+        "        policy = root / \"config\" / \"all_group_commands.json\"\n",
+        "        if policy.is_file():\n",
+        "            try:\n",
+        "                rules = json.loads(policy.read_bytes())\n",
+        "                require(isinstance(rules,dict) and all(isinstance(v,list) and\n",
+        "                        all(isinstance(c,str) and c for c in v) for v in rules.values()))\n",
+        "                self.all_group_commands = rules\n",
+        "            except (OSError, ValueError):\n",
+        "                self.note(\"system\",\"全群指令配置读取失败，仅允许原授权群\")\n"
+      ],
+      [
+        "    async def invoke(self, name, event, uid, payload, limit, media=None, *, command_sender=None):\n"
+      ],
+      [
+        "                if not self.enqueue(name,event,uid,payload,result[\"job\"],media,command_sender):\n"
+      ],
+      [
+        "    async def dispatch(self, event, uid, payload=None, only=None, media=None, *, command_sender=None):\n"
+      ],
+      [
+        "                if event==\"on_command\" and data.get(\"group\"):\n",
+        "                    if not self.command_permitted(name,uid,data[\"group\"],data[\"command\"],command_sender):\n",
+        "                        continue\n",
+        "                elif uid and data.get(\"group\") and not self.permitted(name,uid,data[\"group\"]):\n"
+      ],
+      [
+        "                response = await self.invoke(name, event, uid, data, min(.2 if decision else .6, left),media,\n",
+        "                                             command_sender=command_sender)\n"
+      ],
+      [
+        "        sender = str(event.get_sender_id() or \"\")\n"
+      ],
+      [
+        "            command = p.entries[n].get(\"aliases\",{}).get(parts[0],parts[0])\n",
+        "            if (command in p.entries[n][\"commands\"] and p.active(n,uid)\n",
+        "                    and p.command_permitted(n,uid,str(group),command,sender)):\n",
+        "                parts[0] = command\n",
+        "                break\n",
+        "        else:\n"
+      ],
+      [
+        "        sender = str(event.get_sender_id() or \"\")\n",
+        "        result = await p.dispatch(\"on_command\", uid, {\"command\":parts[0], \"args\":parts[1][:300] if len(parts)>1 else \"\", \"group\":str(group), \"message_id\":str(event.message_obj.message_id or \"\")},\n",
+        "                                  command_sender=sender)\n"
+      ],
+      [
+        "                        or not p.active(name, uid) or not p.command_permitted(name,uid,str(group),parts[0],sender)):\n"
+      ]
+    ],
+    "versions": {
+      "5975ee706a8a9e2a761747fe4cfa803802fe3e858b0a308834a1e4017b65c32e": {
+        "after": "14e422c265f290205a180d15032c7a42449b1938375a77c4890186041b79c9f2",
+        "edits": [
+          [
+            165,
+            0,
+            0
+          ],
+          [
+            845,
+            1,
+            1
+          ],
+          [
+            855,
+            1,
+            2
+          ],
+          [
+            876,
+            1,
+            3
+          ],
+          [
+            917,
+            0,
+            4
+          ],
+          [
+            972,
+            0,
+            5
+          ],
+          [
+            981,
+            2,
+            6
+          ],
+          [
+            1014,
+            1,
+            7
+          ],
+          [
+            1022,
+            1,
+            8
+          ],
+          [
+            1057,
+            0,
+            9
+          ],
+          [
+            1194,
+            1,
+            10
+          ],
+          [
+            1280,
+            1,
+            11
+          ],
+          [
+            1325,
+            1,
+            12
+          ],
+          [
+            1350,
+            1,
+            13
+          ],
+          [
+            1363,
+            1,
+            14
+          ],
+          [
+            1795,
+            0,
+            15
+          ],
+          [
+            1796,
+            4,
+            16
+          ],
+          [
+            1816,
+            1,
+            17
+          ],
+          [
+            1823,
+            1,
+            18
+          ]
+        ]
+      },
+      "b6dacd2328d9c75daa43c0928d6ae446e31625c49cfb14448299b81e9bf555d0": {
+        "after": "b5d0fae1cce2a029712fd1747c6ae6b05e54817d5d233fc639e7296534c0ffa7",
+        "edits": [
+          [
+            165,
+            0,
+            0
+          ],
+          [
+            845,
+            1,
+            1
+          ],
+          [
+            855,
+            1,
+            2
+          ],
+          [
+            876,
+            1,
+            3
+          ],
+          [
+            907,
+            0,
+            4
+          ],
+          [
+            962,
+            0,
+            5
+          ],
+          [
+            971,
+            2,
+            6
+          ],
+          [
+            1004,
+            1,
+            7
+          ],
+          [
+            1012,
+            1,
+            8
+          ],
+          [
+            1047,
+            0,
+            9
+          ],
+          [
+            1184,
+            1,
+            10
+          ],
+          [
+            1270,
+            1,
+            11
+          ],
+          [
+            1315,
+            1,
+            12
+          ],
+          [
+            1340,
+            1,
+            13
+          ],
+          [
+            1353,
+            1,
+            14
+          ],
+          [
+            1785,
+            0,
+            15
+          ],
+          [
+            1786,
+            4,
+            16
+          ],
+          [
+            1806,
+            1,
+            17
+          ],
+          [
+            1813,
+            1,
+            18
+          ]
+        ]
+      }
+    }
+  },
+  "anchor-runtime/anchor/onebot.cjs": {
+    "replacements": [
+      [
+        "          throw e;\n"
+      ],
+      [
+        "            throw e;\n"
+      ],
+      [],
+      [
+        "  // Windows 的系统临时目录可能不可写，直接使用 QQ 的媒体目录。\n"
+      ],
+      [
+        "  const fileName = `anchor-img-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;\n"
+      ],
+      [],
+      [
+        "  let mediaPath;\n"
+      ],
+      [
+        "    const target = s.getMsgService().getRichMediaFilePathForGuild({\n"
+      ],
+      [
+        "    });\n",
+        "    if (!target || !path.isAbsolute(target)) throw new Error('无效的媒体路径');\n",
+        "    fs.mkdirSync(path.dirname(target), { recursive: true });\n",
+        "    fs.writeFileSync(target, raw);\n",
+        "    mediaPath = target;\n"
+      ],
+      [
+        "    state.log('图片改用账号缓存: ' + (e && (e.code || e.message)));\n",
+        "    const dir = path.join(ANCHOR_DIR, 'outgoing-images');\n",
+        "    fs.mkdirSync(dir, { recursive: true });\n",
+        "    mediaPath = path.join(dir, fileName);\n",
+        "    fs.writeFileSync(mediaPath, raw, { flag: 'wx', mode: 0o600 });\n",
+        "    // QQ 异步上传。只清理本次创建的缓存，保留 QQ 自己管理的文件。\n",
+        "    setTimeout(() => fs.unlink(mediaPath, () => {}), 3600000).unref();\n"
+      ],
+      [
+        "// FishMeow 本地实例与主程序共用指令表。只转发匹配的指令文本，\n",
+        "// 插件、账号、管理员和原群回复权限由主程序逐条校验。\n",
+        "function readGroupCommands() {\n",
+        "  const homes = path.dirname(ANCHOR_DIR);\n",
+        "  if (path.basename(homes) !== 'anchor-homes') return new Set();\n",
+        "  const file = path.join(path.dirname(homes), 'config', 'all_group_commands.json');\n",
+        "  try {\n",
+        "    const rules = JSON.parse(fs.readFileSync(file, 'utf8'));\n",
+        "    if (!rules || typeof rules !== 'object' || Array.isArray(rules) ||\n",
+        "        !Object.values(rules).every(items => Array.isArray(items) &&\n",
+        "          items.every(cmd => typeof cmd === 'string' && cmd.trim()))) return new Set();\n",
+        "    return new Set(Object.values(rules).flat());\n",
+        "  } catch (e) {\n",
+        "    if (e.code !== 'ENOENT') state.log('读取全群指令配置失败');\n",
+        "    return new Set();\n",
+        "  }\n",
+        "}\n",
+        "\n"
+      ],
+      [
+        "  if (RL.commandsAt !== RL.cfgAt) {\n",
+        "    RL.groupCommands = readGroupCommands();\n",
+        "    RL.commandsAt = RL.cfgAt;\n",
+        "  }\n"
+      ],
+      [
+        "    groupCommands: RL.groupCommands,\n"
+      ],
+      [
+        "  const result = await sendWithId(s, peer, els);\n",
+        "  if (els.some(el => el.picElement)) {\n",
+        "    state.log(result.message_id ? '群图片收到 QQ 发送回执' : '群图片已提交，未收到 QQ 发送回执');\n",
+        "  }\n",
+        "  return result;\n"
+      ],
+      [
+        "            let commandOnly = false;\n"
+      ],
+      [
+        "                const cmd = HAT.textOf(m.elements).trim();\n",
+        "                // 重启后尚未见过游戏机器人也要转发；不把该群加入游戏群。\n",
+        "                commandOnly = fwd.groupCommands.has(cmd.split(/\\s+/u, 1)[0]);\n",
+        "                if (!commandOnly && mine) {\n"
+      ],
+      [
+        "                } else if (!commandOnly && !gameBotGroups.has(gid)) continue;\n"
+      ],
+      [
+        "            const allowMedia = !commandOnly && (!isGroup || !fwd.images.size || fwd.images.has(gid)) &&\n"
+      ],
+      [
+        "                const cmd = HAT.textOf(m.elements).trim();\n",
+        "                commandOnly = fwd.groupCommands.has(cmd.split(/\\s+/u, 1)[0]);\n",
+        "                if (!commandOnly && !gameBotGroups.has(gid)) continue;\n"
+      ],
+      [
+        "                if (!commandOnly && sender === String(state.login.user_id || '')) continue;\n"
+      ],
+      [
+        "            const allowMedia = !commandOnly && (!isGroup || !fwd.images.size || fwd.images.has(gid));\n"
+      ]
+    ],
+    "versions": {
+      "b9048b88e140dd4eeb6042c87afe31079a34f503d54126b44a886fbea3581b52": {
+        "after": "e60f85c65a156a96bb7eba71642ae8636f1d81f879aa5c3250bdde74c811d571",
+        "edits": [
+          [
+            1105,
+            1,
+            0
+          ],
+          [
+            1158,
+            1,
+            1
+          ],
+          [
+            1282,
+            1,
+            2
+          ],
+          [
+            1298,
+            1,
+            3
+          ],
+          [
+            1300,
+            2,
+            4
+          ],
+          [
+            1304,
+            1,
+            5
+          ],
+          [
+            1311,
+            1,
+            6
+          ],
+          [
+            1313,
+            1,
+            7
+          ],
+          [
+            1325,
+            5,
+            8
+          ],
+          [
+            1331,
+            1,
+            9
+          ],
+          [
+            2650,
+            0,
+            10
+          ],
+          [
+            2653,
+            0,
+            11
+          ],
+          [
+            2660,
+            0,
+            12
+          ],
+          [
+            2861,
+            1,
+            13
+          ],
+          [
+            6698,
+            0,
+            14
+          ],
+          [
+            6703,
+            2,
+            15
+          ],
+          [
+            6707,
+            1,
+            16
+          ],
+          [
+            6713,
+            1,
+            17
+          ]
+        ]
+      },
+      "ec51285bc67b84ca58e51ad202295f6f2f03bd054e43161a33cf69ca6a23a3ef": {
+        "after": "ac9e43613e26657b5f684902defa2f28fee8b41dec580c8048591595bb9ed30d",
+        "edits": [
+          [
+            1105,
+            1,
+            0
+          ],
+          [
+            1158,
+            1,
+            1
+          ],
+          [
+            1309,
+            1,
+            2
+          ],
+          [
+            1325,
+            1,
+            3
+          ],
+          [
+            1327,
+            2,
+            4
+          ],
+          [
+            1331,
+            1,
+            5
+          ],
+          [
+            1338,
+            1,
+            6
+          ],
+          [
+            1340,
+            1,
+            7
+          ],
+          [
+            1352,
+            5,
+            8
+          ],
+          [
+            1358,
+            1,
+            9
+          ],
+          [
+            2677,
+            0,
+            10
+          ],
+          [
+            2680,
+            0,
+            11
+          ],
+          [
+            2687,
+            0,
+            12
+          ],
+          [
+            2888,
+            1,
+            13
+          ],
+          [
+            6736,
+            0,
+            14
+          ],
+          [
+            6741,
+            2,
+            15
+          ],
+          [
+            6745,
+            1,
+            16
+          ],
+          [
+            6751,
+            1,
+            17
+          ]
+        ]
+      },
+      "d868cafa53b812e029f0c1ba71643bfac6d51dd5b0b4b93dcaf8d08e86e91659": {
+        "after": "2e0c458a8ab7e953f788f9e19afe0b551937ef3223e64017f10e991d3dac0bfd",
+        "edits": [
+          [
+            1105,
+            1,
+            0
+          ],
+          [
+            1158,
+            1,
+            1
+          ],
+          [
+            1309,
+            1,
+            2
+          ],
+          [
+            1325,
+            1,
+            3
+          ],
+          [
+            1327,
+            2,
+            4
+          ],
+          [
+            1331,
+            1,
+            5
+          ],
+          [
+            1338,
+            1,
+            6
+          ],
+          [
+            1340,
+            1,
+            7
+          ],
+          [
+            1352,
+            5,
+            8
+          ],
+          [
+            1358,
+            1,
+            9
+          ],
+          [
+            2677,
+            0,
+            10
+          ],
+          [
+            2680,
+            0,
+            11
+          ],
+          [
+            2687,
+            0,
+            12
+          ],
+          [
+            2887,
+            1,
+            13
+          ],
+          [
+            6724,
+            0,
+            14
+          ],
+          [
+            6728,
+            1,
+            18
+          ],
+          [
+            6729,
+            1,
+            19
+          ],
+          [
+            6735,
+            1,
+            20
+          ]
+        ]
+      }
+    }
+  }
+}

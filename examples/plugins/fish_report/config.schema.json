@@ -33,6 +33,13 @@
     "label": "查询后在原群回复图片（关闭后只在面板生成）",
     "default": true
   },
+  "host_compat": {
+    "type": "select",
+    "scope": "global",
+    "label": "6.1.0 内置锚全群查询与回图适配（会修改本体，需重启主程序和锚）",
+    "default": "保持现状",
+    "options": ["保持现状", "备份并安装", "还原备份"]
+  },
   "daily": {
     "type": "boolean",
     "label": "自动生成日报",

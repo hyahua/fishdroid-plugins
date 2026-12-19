@@ -1,12 +1,13 @@
 {
   "api_version": 4,
   "min_core_version": "6.1.0",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "name": "今日鱼获·完整版",
   "id": "fish_report",
   "scope": "hybrid",
   "mode": "enhance",
   "events": [
+    "on_start",
     "on_image",
     "on_command",
     "on_timer",

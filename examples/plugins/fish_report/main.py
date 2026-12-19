@@ -26,6 +26,12 @@ def record_nickname(boxes):
     return matches[0] if len(matches)==1 else ""
 
 def handle(ctx):
+    if ctx["event"] == "on_start":
+        action = ctx["settings"].get("host_compat", "保持现状")
+        if (action in ("备份并安装", "还原备份") and not ctx.get("debug")
+                and ctx.get("mode") == "enhance" and ctx.get("profiles")):
+            return {"job":{"kind":"compat", "action":action}, "panel":"正在核对全群查询与回图适配版本"}
+        return {}
     if ctx["event"]=="on_action":
         return {"query":"record"}
     if ctx["event"]=="on_query":
