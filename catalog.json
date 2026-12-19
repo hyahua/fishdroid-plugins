@@ -4,6 +4,38 @@
     {
       "api_version": 4,
       "min_core_version": "6.1.0",
+      "id": "better_items",
+      "name": "更好的道具",
+      "version": "1.2.0",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "scope": "account",
+      "mode": "takeover",
+      "events": [
+        "on_start",
+        "on_panel",
+        "on_task_error",
+        "on_task_done"
+      ],
+      "permissions": [
+        "panel",
+        "read_bag",
+        "use_item",
+        "control_bait",
+        "control_stamina",
+        "background_task",
+        "control_cast"
+      ],
+      "hot_reload": true,
+      "size": 20614,
+      "sha256": "3eec0746353d84eac89e958e587fb3598667f54ce8100216d8d807339bfe6ae3",
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip"
+    },
+    {
+      "api_version": 4,
+      "min_core_version": "6.1.0",
       "id": "auto_pond",
       "name": "自动查鱼塘",
       "version": "1.3.0",

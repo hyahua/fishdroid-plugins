@@ -4,6 +4,7 @@
 
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
+| [更好的道具](examples/plugins/better_items/) | 6.1.0 · Android / Windows | 1.2.0 · 按模式、保留数量使用道具，支持单药溢出和归元追加双生。首次启用自动安装补丁，需重启服务 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.1.0 · Android / Windows | 1.3.0 · 自动查塘、金币优选。启用时默认自动安装切群补丁，首次安装需重启服务 | [下载完整签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [今日鱼获·完整版](examples/plugins/fish_report/) | 6.1.0 | 1.2.6 · 手机与电脑统一字体，支持保留群 B 收图限制并在全群回复 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
@@ -30,13 +31,13 @@
 
 在插件设置中选择样式，或发送「今日鱼获 2」临时切换。查看[使用说明](examples/plugins/today_catch/)。
 
-## 更好的道具 · Windows 联合安装包
+## 更好的道具 · 手机与电脑安装
 
-[下载 1.1.0 完整包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/standalone/better_items/better_items-1.1.0-windows.zip) · [SHA-256](standalone/better_items/better_items-1.1.0-windows.zip.sha256) · [源码与安装说明](standalone/better_items/) · [权限与模拟测试](standalone/better_items/TESTING.md)
+在插件市场刷新目录并安装「更好的道具」。选择账号，允许群 A，使用追加双生时还要允许群 B。以接管模式保存启用，等待面板显示补丁安装结果。
 
-适用于 Windows 版 FishMeow / FishDroid 6.1.0 默认控制台。可在「账号列表 → 道具管理」按道具设置使用模式、保留数量和体力药溢出规则。归元可选「追加双生」，遇到双生冷却时等待后重试一次。
+首次安装成功后，手机在 FishDroid 内停止并重新启动服务，电脑退出重开 FishMeow。刷新默认控制台，在「账号列表 → 道具管理」设置。手机窄屏会按道具显示卡片。
 
-**请退出主程序，解压后将主程序目录拖到 `install.cmd` 上，不要在控制台直接导入 ZIP。** 联合包未签名，包含会修改主程序文件的配套补丁。请先核对来源和代码。控制台卸载插件时会还原补丁，升级主程序前请先卸载。
+**旧版升级**　使用 [Windows 1.1.0 联合安装版](standalone/better_items/) 的用户请先在控制台卸载旧版，重启服务后再安装市场版。道具设置会保留。安装器会备份并修改主程序文件，详见[安装顺序、权限与卸载说明](examples/plugins/better_items/)。
 
 ## 表格内签名插件的安装
 

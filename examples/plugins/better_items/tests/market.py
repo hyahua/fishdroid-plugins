@@ -1,0 +1,91 @@
+"""在临时核心上走市场读取、安装、启用、进程重启与还原。网络请求使用仓库文件。"""
+import asyncio
+import importlib
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[3]
+NAME = "better_items"
+
+
+async def exercise(source, root):
+    sys.path[:0] = [str(root), str(HERE.parent / "resources")]
+    from host import install, lifecycle as lc
+    main = (root / "app/main.py").read_text("utf8")
+    ph = importlib.import_module("app.plugins_6_1_0" if "from .plugins_6_1_0 import" in main else "app.plugins_530")
+    p = SimpleNamespace(VERSION="6.1.0", _accounts={"11": {}, "12": {}},
+                        _all_uins=lambda: ["11", "12"], anchor_entries={}, hubs={},
+                        _acc_get_for=lambda uid,k,d: "1234" if k=="group_a" else d)
+    h = p.plugins = ph.Plugins(p, root)
+    if "--android" in sys.argv:
+        h.platform = "android"
+    async def local(path, limit):
+        assert path in ("catalog.json", "examples/plugins/better_items.zip")
+        return (REPO / path).read_bytes()
+    h.market_read = local
+    raw, m = await h.catalog_package(NAME)
+    assert m["signed"] and h.platform in m["platforms"]
+    package = m["sha256"]
+    h.start()
+    try:
+        await h.extras(dict(action="download", id=NAME, confirm=package))
+        assert not h.config[NAME]["enabled"] and not (root/lc.MODULE).exists()
+        async def save(mode="takeover", **settings):
+            config = dict(enabled=True, accounts=["11","12"], mode=mode, settings=settings)
+            await h.change(dict(action="save", id=NAME, config=config, confirm=package))
+            for _ in range(600):
+                await asyncio.sleep(.05)
+                if not h.jobs and all(t.done() for t in h.runners.values()):
+                    return
+            raise AssertionError(list(h.logs)[-4:])
+        await save("observe")
+        assert not (root/lc.HELPER).exists()
+        await save(install_patch=False)
+        assert not (root/lc.HELPER).exists()
+        await save()
+        print(h.platform, h.cards.get(NAME), flush=True)
+        assert (root/lc.HELPER).is_file(), list(h.logs)[-6:]
+        files = list(install.changes(root)) + [lc.MODULE,lc.HELPER]
+        first = {n:(root/n).read_bytes() for n in files}
+        await save()
+        assert all(first[n] == (root/n).read_bytes() for n in files)
+        assert "已就绪" in h.cards[NAME], list(h.logs)[-5:]
+        await save(restore_patch=True)
+        assert not (root/lc.MODULE).exists() and not (root/lc.BACKUP).exists()
+        assert all((source/n).read_bytes()==(root/n).read_bytes() for n in install.changes(root))
+        ops,_ = install.plan(root, first[lc.MODULE], package)
+        put = lc.put
+        def fail(path, value):
+            if path == root/"app/loop.py":
+                raise OSError("写入失败")
+            put(path,value)
+        try:
+            lc.put = fail
+            lc.commit(root,ops)
+            raise AssertionError("expected error")
+        except OSError:
+            assert all(lc.content(root/n)==v[0] for n,v in ops.items())
+        finally:
+            lc.put = put
+        await save()
+        assert (root/lc.MODULE).exists()
+        assert h.config[NAME]["enabled"]
+    finally:
+        await h.close()
+
+
+if __name__ == "__main__":
+    source = Path(sys.argv[1]).resolve()
+    with tempfile.TemporaryDirectory(prefix="bi-test-") as tmp:
+        root = Path(tmp)/"core"
+        for folder in ("app","web"):
+            shutil.copytree(source/folder,root/folder,ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
+        (root/"plugins").mkdir()
+        (root/"plugins/trusted.sha256").write_bytes(b"2"*64)
+        asyncio.run(exercise(source,root))
+        subprocess.run([sys.executable,"-B",str(HERE/"verify.py"),str(source),str(root),*sys.argv[2:]],check=True)

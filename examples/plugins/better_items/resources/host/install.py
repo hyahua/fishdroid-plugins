@@ -1,0 +1,335 @@
+"""FishMeow / FishDroid 6.1.0 的道具补丁。只由签名插件后台任务调用。"""
+import hashlib
+import json
+import zipfile
+from pathlib import Path
+from . import lifecycle as lc
+
+HERE = Path(__file__).resolve().parent
+
+
+def read(name):
+    return (HERE / name).read_text("utf-8")
+
+
+def changes(root):
+    edits = {
+        "app/runtime_524.py": [
+            ('            self._mark_usage(item_id, ok)', '''            self._mark_usage(item_id, ok)
+            if ok and str(item_id) == "48" and not self.dry_run:
+                better_items.arm_twin(self)'''),
+            ("from . import item_catalog, parser", "from . import item_catalog, parser, better_items"),
+            ("        if rule is None:\n            return True", """        if better_items.enabled(self):
+            return better_items.allowed(self, iid, usage, now)
+        if rule is None:
+            return True"""),
+            ('            if reason == "item.use":', '''            if reason == "item.bait" and better_items.enabled(self):
+                if any(not self._item_allowed(key) for key in text.split()[1:]):
+                    return False
+            if reason == "item.use":'''),
+            ("catalog={str(i): row[0]", """better_accounts=[u for u in accounts if better_items.enabled(self,u)],
+                                      catalog={str(i): row[0]""")],
+        "app/items.py": [
+            ('            info = parser.parse_effect(effect)\n            kind = info.get("kind")\n            cat_action', '''            if str(iid) == "48" and better_items.twin_on(self):
+                if better_items.guiyuan_needed(self):
+                    return True
+                continue
+            info = parser.parse_effect(effect)
+            kind = info.get("kind")
+            cat_action'''),
+            ('            info = parser.parse_effect(effect)\n            kind = info["kind"]\n            cat_action', '''            if str(item_id) == "48" and better_items.twin_on(self):
+                if better_items.guiyuan_needed(self):
+                    plans.append((item_id, "归元：下一竿追加双生"))
+                continue
+            info = parser.parse_effect(effect)
+            kind = info["kind"]
+            cat_action'''),
+            ('                item_catalog.action(item_id) == "cooldown"\n                and "2 小时" in effect_text', '''                item_catalog.action(item_id) == "cooldown"
+                and not (str(item_id) == "48" and better_items.twin_on(self))
+                and "2 小时" in effect_text'''),
+            ("from .item_policy import get_item_policy", "from . import better_items\nfrom .item_policy import get_item_policy"),
+            ('and self._item_mode(item.get("id")) == "bait"', '''and self._item_mode(item.get("id")) == "bait"
+            and (not better_items.enabled(self) or self._item_allowed(item.get("id")))'''),
+            ('        allow_overflow = (', '''        if better_items.enabled(self):
+            return better_items.potion(self, items, stamina, stamina_max)
+        allow_overflow = ('''),
+            ('上限 {self.stamina_overflow_max}），', """{('单药允许' if better_items.enabled(self) else '上限 '+str(self.stamina_overflow_max))}），""", 2)],
+        "app/casting.py": [
+            ("from .modes import HARVEST_MIN_GAP", "from . import better_items\nfrom .modes import HARVEST_MIN_GAP"),
+            ('        ok = await self._send(self.group_b, cmd, with_at=False, reason="cast." + reason)', '''        cmd, twin = better_items.twin_before(self, cmd, act, reason)
+        if not cmd:
+            return False
+        try:
+            ok = await self._send(self.group_b, cmd, with_at=False, reason="cast." + reason)
+        except BaseException:
+            better_items.twin_sent(self, twin, False)
+            raise'''),
+            ('            self._save_state()\n        return ok\n\n\n\n    async def cmd_reel', '''            self._save_state()
+        better_items.twin_sent(self, twin, ok)
+        return ok
+
+
+
+    async def cmd_reel''')],
+        "app/loop.py": [
+            ("from .modes import HARVEST_MIN_GAP", "from . import better_items\nfrom .modes import HARVEST_MIN_GAP"),
+            ('        # 6) 周期检查道具', '''        if better_items.twin_wait(self):
+            return
+        # 6) 周期检查道具'''),
+            ('        if not cast_ok and not self.dry_run:', '''        if cast_ok and better_items.twin_wait(self):
+            return
+        if not cast_ok and not self.dry_run:'''),
+            ('        self._state["paused_logged"] = False\n        if harvest:', '''        self._state["paused_logged"] = False
+        better_items.twin_counted(self)
+        if harvest:'''),
+            ('                self._state["next_cast_at"] = ready_at\n                self._save_state()\n                self._log_event(f"[轮转]', '''                self._state["next_cast_at"] = ready_at
+                better_items.twin_counted(self)
+                self._save_state()
+                self._log_event(f"[轮转]''')],
+        "app/messages.py": [
+            ("from .modes import HARVEST_MIN_GAP, harvest_cd_from_text", "from . import better_items\nfrom .modes import HARVEST_MIN_GAP, harvest_cd_from_text"),
+            ('        cd_hit = harvest_cd_from_text(cd_text)', '''        if at_me and better_items.twin_reply(self,event,group_id,sender,cd_text):
+            return
+        cd_hit = harvest_cd_from_text(cd_text)''')],
+        "app/records.py": [
+            ('                self._apply_bag_cds(parser.parse_bag_cds(boxes))', '''                from . import better_items
+                cds = parser.parse_bag_cds(boxes)
+                self._apply_bag_cds(cds)
+                better_items.twin_bag(self,cds)''')],
+        "app/plugins_530.py": [
+            ("    from . import plugin_api4 as v4", '''    from . import plugin_api4 as v4
+    from . import better_lifecycle as bi_lifecycle
+    BI_HELPER_HASH = "''' + "0"*64 + '"'),
+            ('            if action == "inspect":', '''            if action == "install" and name == bi_lifecycle.NAME:
+                require(name in entries and m["sha256"] == bi_lifecycle.PACKAGE,
+                        "请先卸载更好的道具并重启服务，再安装新版")
+            if action == "inspect":'''),
+            ('            await asyncio.to_thread(save, self.index, encode(config))', '''            if action == "remove" and name == bi_lifecycle.NAME:
+                await asyncio.to_thread(bi_lifecycle.remove, self.root.parent, BI_HELPER_HASH,
+                                        better_previous_index, encode(config))
+            else:
+                await asyncio.to_thread(save, self.index, encode(config))'''),
+            ('            if action == "remove":\n                old =', '''            if action == "remove":
+                if name == bi_lifecycle.NAME:
+                    better_previous_index = self.index.read_bytes()
+                    better_remaining = json.loads(better_previous_index)
+                    require(better_remaining.get(name, {}).get("sha256") == bi_lifecycle.PACKAGE,
+                            "已安装版本发生变化，请检查插件索引")
+                    if (self.root.parent / bi_lifecycle.HELPER).exists():
+                        await asyncio.to_thread(bi_lifecycle.prepare, self.root.parent, BI_HELPER_HASH)
+                old ='''),
+            ('await self.dispatch("on_panel",uid,{},only=n)', '''from . import better_items
+                payload = better_items.panel(self.p, uid) if n == better_items.NAME else {}
+                await self.dispatch("on_panel",uid,payload,only=n)''')],
+        "app/item_policy.py": [
+            ('if mode not in MODES:\n                continue', '''if "better" in change:
+                current = target.setdefault(key, {})
+                if current.get("better") != change["better"]:
+                    current["better"] = change["better"]
+                    changed.append(key)
+            if mode not in MODES:
+                continue'''),
+            ('if row.get("mode") != mode:', 'if row.get("mode") != mode and key not in changed:'),
+            ('"inherited_mode": self.mode("*", iid) if cat == "charm" else None,','"inherited_mode": self.mode("*", iid),')],
+        "app/webui/items_api.py": [
+            ('from ..item_policy import get_item_policy','from .. import better_items\nfrom ..item_policy import get_item_policy'),
+            ('    if scope == "default":\n        master_use', '''    key = "*" if scope == "default" else uin
+    active = better_items.enabled(plugin, key)
+    if active:
+        for row in rows:
+            iid = row["id"]
+            row["better"] = better_items.rule(store, key, iid)
+            row["baseBetter"] = better_items.rule(store, "*", iid)
+            row["ownBetter"] = key != "*" and "better" in store._account_items(key).get(str(iid), {})
+    if scope == "default":
+        master_use'''),
+            ('"items": rows,','"items": rows, "better_active": active,'),
+            ('    changed = store.set_items', '''    if any(isinstance(v, dict) and "better" in v for v in items.values()):
+        if not better_items.enabled(plugin, "*" if scope == "default" else uin):
+            return web.json_response({"ok":False, "error":"插件未接管此账号，请重新打开道具管理"}, status=409)
+        try:
+            better_items.validate_rows(items)
+        except ValueError as exc:
+            return web.json_response({"ok":False, "error":str(exc)}, status=400)
+    changed = store.set_items''')],
+        "app/webui/config_api.py": [
+            ('from aiohttp import web','from aiohttp import web\nfrom .. import better_items'),
+            ('"stamina_overflow_enable": plugin.stamina_overflow_enable,','"better_items": better_items.enabled(plugin),\n                    "stamina_overflow_enable": plugin.stamina_overflow_enable,')],
+        "web/ui-12.html": [
+            ('>道具列表</button>', '>道具管理</button>'),
+            # handle_ui 会重写 ?v=，独立的查询参数让浏览器重新获取补丁脚本。
+            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1200&amp;v='),
+            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1200&amp;v='),
+            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1200&amp;v=')],
+        "web/assets/console-pc.js": [
+            ("道具列表", "道具管理", None),
+            ("overflowText: cfg.stamina_overflow_enable", 'overflowText: cfg.better_items ? "按药品设置" : cfg.stamina_overflow_enable')],
+        "web/assets/update-check.js": [
+            ('if(confirm("卸载 "+m.name+"？"))render(await api({action:"remove",id,purge:confirm("同时删除运行数据？取消则保留数据。")}));',
+             '''if(confirm("卸载 "+m.name+"？"+(id==="better_items"?" 将同时还原道具补丁，完成后请重启服务。":""))){
+          render(await api({action:"remove",id,purge:confirm("同时删除运行数据？取消则保留数据。")}));
+          if(id==="better_items")alert("更好的道具已卸载，补丁已还原。请重启服务并刷新页面。");
+        }'''),
+            ("action('item_list','道具设置')","action('item_list','道具管理')"),
+            ('modeButton.textContent="设置道具模式"', 'modeButton.textContent="道具管理"'),
+            ('rows.before(modeButton);', 'rows.closest("details").before(modeButton);'),
+            ('data=result;\n      for(const select', '''data=result;
+      const matched=data.better_accounts||[];
+      const managed=target==="*"?matched.length>0:matched.includes(target);
+      rows.closest("details").hidden=managed;
+      for(const w of document.querySelectorAll('.fd-field[data-key^="stamina_overflow_"],.fd-field[data-akey^="stamina_overflow_"]')){
+        const hide=w.dataset.akey?managed:matched.length>0;
+        if(hide) w.style.setProperty("display","none","important");
+        else w.style.removeProperty("display");
+      }
+      for(const select''')],
+        "web/assets/item-list.js": [
+            ('<td class="il-check"><input type="checkbox" data-role="disable"',
+             '<td class="il-check bi-disable" data-label="禁用"><input type="checkbox" aria-label="禁用" data-role="disable"'),
+            ('<td class="il-check"><input type="checkbox" data-role="discard"',
+             '<td class="il-check bi-discard" data-label="丢弃"><input type="checkbox" aria-label="丢弃" data-role="discard"'),
+            ("esc(r.name) + '</td>'", "esc(r.name) + twinOption(r) + '</td>'"),
+            ("道具列表", "道具管理", None),
+            ("    function rowDefaultMode", read("controls.js")+"\n    function rowDefaultMode"),
+            ('changed[String(row.id)] = {mode: mode};', 'changed[String(row.id)] = Object.assign(changed[String(row.id)] || {}, {mode: mode});'),
+            ('<th>使用效果</th>', """' + (better ? '<th>库存</th><th>模式限制</th><th>保留数量</th><th>允许溢出</th>' : '') + '<th>使用效果</th>"""),
+            ('colspan="6"', 'colspan="10"'),
+            ('r.source === "account"\n          ?', '(r.source === "account" || r.ownBetter)\n          ?'),
+            ("""'<td class="il-effect">' + esc(r.effect)""", """columns(r) + '<td class="il-effect">' + esc(r.effect)"""),
+            ('        rows = data.items || [];', '''        better = data.better_active === true;
+        mask.classList.toggle("better-items",better);
+        rows = data.items || [];'''),
+            ('esc(source) + (r.mode', 'esc(source) + (r.ownBetter ? " · 账号限制" : "") + (r.mode'),
+            ('      render();\n    }\n\n    async function load', '''      if (better) {
+        var hint = document.createElement("div");
+        hint.className = "bi-help";
+        hint.textContent = "库存高于保留数才用，限制不影响丢弃。体力药仅在 0 点使用。追加双生需授权群 B。";
+        mask.querySelector(".il-rows").before(hint);
+      }
+      render();
+    }
+
+    async function load'''),
+            ('if (next !== scope) {', '''if (next !== scope && (!Object.keys(changed).length || confirm("切换范围会放弃未保存的调整，继续吗？"))) {'''),
+            ('"effect" : "id"; load(); return;', '''"effect" : "id";
+        rows.sort((a,b)=>(sort==="effect" ? a.effect_order-b.effect_order : 0) || a.id-b.id);
+        renderShell(); return;'''),
+            ('row.source = "global";', 'row.source = "global"; row.ownBetter = false; row.better = Object.assign({},row.baseBetter);'),
+            ('      if (t.getAttribute("data-master"))', '''      if (t.dataset.bi) return;
+      if (t.getAttribute("data-master"))''')],
+    }
+
+    # 云更新会保留旧文件，要按入口的实际导入和静态资源路由选择补丁目标。
+    main = (root / "app/main.py").read_text("utf8")
+    if 'VERSION = "6.1.0"' not in main.splitlines():
+        raise ValueError("仅支持 6.1.0")
+    for old, versioned, symbol in [
+        ("items", "items_6_1_0", "ItemsMixin"),
+        ("runtime_524", "runtime_6_1_0", "RuntimeMixin"),
+        ("plugins_530", "plugins_6_1_0", "Plugins"),
+    ]:
+        if f"from .{versioned} import {symbol}" in main:
+            rules = edits.pop(f"app/{old}.py")
+            if symbol == "Plugins":
+                rules[0] = tuple(part.replace("plugin_api4 as", "plugin_api4_6_1_0 as") for part in rules[0])
+            edits[f"app/{versioned}.py"] = rules
+        elif f"from .{old} import {symbol}" not in main:
+            raise ValueError("无法确认主程序的 " + symbol + " 入口")
+    override = "web/assets/item-list-5238.js"
+    if override in main and (root / override).is_file():
+        edits[override] = edits.pop("web/assets/item-list.js")
+    return edits
+
+
+def plan(root, code, package, restore=False):
+    if (root / "data/cloud-update/transaction.json").exists():
+        raise ValueError("请先完成主程序更新")
+    if (root / "better-items-backup-110").exists():
+        raise ValueError("请先卸载联合版并重启服务")
+    compile(code, lc.MODULE, "exec")
+    host = None
+    backups, patches, hashes = {}, {}, {}
+    for name, edits in changes(root).items():
+        key = lc.BACKUP + "/" + name
+        for path in (root / key, root / name):
+            if path.resolve() != path:
+                raise ValueError("主程序或备份目录被重定向")
+        saved = lc.content(root / key)
+        current = (root / name).read_bytes()
+        original = current if saved is None else saved
+        if name.startswith("app/plugins_"):
+            host = name
+        text = original.decode("utf-8").replace("\r\n", "\n")
+        for old, new, *count in edits:
+            n = count[0] if count else 1
+            if not text.count(old) or (n and text.count(old) != n):
+                raise ValueError(f"{name} 版本不匹配或备份缺失，未覆盖")
+            text = text.replace(old, new)
+        if name.endswith(".py"):
+            compile(text, name, "exec")
+        patched = (text.replace("\n", "\r\n") if b"\r\n" in original else text).encode("utf8")
+        backups[key] = saved, original
+        patches[name] = current, patched
+        hashes[name] = lc.sha(original), lc.sha(patched)
+    meta = dict(PACKAGE=package, FILES=hashes, RULE_HASH=lc.sha(code), HOST=host)
+    helper = (read("lifecycle.py") + "\n" + "\n".join(f"{k} = {v!r}" for k,v in meta.items()) + "\n").encode()
+    compile(helper, lc.HELPER, "exec")
+    before, after = patches[host]
+    placeholder = b'BI_HELPER_HASH = "' + b"0"*64
+    if after.count(placeholder) != 1:
+        raise ValueError("插件管理器入口不匹配")
+    patches[host] = before, after.replace(placeholder, b'BI_HELPER_HASH = "' + lc.sha(helper).encode(), 1)
+    modules = {}
+    for name, expected in ((lc.MODULE, code), (lc.HELPER, helper)):
+        current = lc.content(root / name)
+        if current not in (None, expected):
+            raise ValueError(f"{name} 已变化，请检查现有补丁和备份")
+        modules[name] = current, None if restore else expected
+    for name, (current, patched) in patches.items():
+        saved, original = backups[lc.BACKUP + "/" + name]
+        if current != original and (saved is None or current != patched):
+            raise ValueError(f"{name} 或备份已变化，未覆盖")
+        if restore:
+            patches[name] = current, original
+    # 所有原件先备份，再写依赖，最后写入口。任务中断后可按相同摘要继续。
+    ops = (patches | modules) if restore else (backups | modules | patches)
+    return {k:v for k,v in ops.items() if v[0] != v[1]}, hashes
+
+
+def install_for_plugin(ctx):
+    path = Path(ctx["path"]).resolve()
+    root = path.parent.parent
+    package = ctx["sha256"]
+    if (ctx["platform"] not in ("windows", "android")
+            or path != root / "plugins" / (package + ".zip")
+            or Path(ctx["storage"]).resolve() != root / "plugin-data" / lc.NAME / "files"
+            or lc.sha(path.read_bytes()) != package):
+        raise ValueError("插件运行目录、平台或安装包不匹配")
+    # 插件管理器已验签。只处理本次任务对应的已授权版本，不修改信任表。
+    with zipfile.ZipFile(path) as z:
+        if "manifest.sig" not in z.namelist():
+            raise ValueError("需要项目签名包")
+        for name in ("install.py", "lifecycle.py", "twin.py", "controls.js"):
+            if z.read("resources/host/" + name) != (HERE/name).read_bytes():
+                raise ValueError("补丁与签名包不一致")
+        code = z.read("main.py") + b"\n\n" + z.read("resources/host/twin.py")
+    index = root / lc.INDEX
+    previous = index.read_bytes()
+    row = json.loads(previous).get(lc.NAME, {})
+    settings = row.get("settings", {})
+    restore = settings.get("restore_patch", False)
+    if (not row.get("enabled") or row.get("mode") != "takeover"
+            or ctx["uid"] not in row.get("accounts", []) or row.get("sha256") != package
+            or not (restore or settings.get("install_patch", True))):
+        raise ValueError("启用状态已变化")
+    ops, hashes = plan(root, code, package, restore)
+    if index.read_bytes() != previous:
+        raise ValueError("插件配置已变化，请重新保存")
+    lc.commit(root, ops)
+    if restore:
+        lc.cleanup(root, hashes)
+        return "道具补丁已还原，请重启服务。"
+    restart = "请在 FishDroid 停止并重新启动服务" if ctx["platform"] == "android" else "请退出并重启 FishMeow"
+    if ops:
+        return "已备份并安装道具补丁，" + restart + "，再打开账号列表 → 道具管理。"
+    return "道具补丁已就绪。首次安装后需重启服务，请授权群 A，在账号列表打开道具管理。"

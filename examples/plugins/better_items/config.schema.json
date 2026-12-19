@@ -1,0 +1,14 @@
+{
+  "install_patch": {
+    "label": "启用时自动备份并安装道具补丁（修改主程序，首次安装后需重启服务）",
+    "type": "boolean",
+    "scope": "global",
+    "default": true
+  },
+  "restore_patch": {
+    "label": "仅还原补丁（优先于安装，完成后请重启服务，正常卸载无需勾选）",
+    "type": "boolean",
+    "scope": "global",
+    "default": false
+  }
+}
