@@ -1,4 +1,6 @@
-# 自动查鱼塘 1.2.2
+# 自动查鱼塘 1.2.3
+
+[下载完整签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip)。同一份 ZIP 可直接导入插件市场，也可以解压安装内附的午夜切群补丁。两部分均纳入项目签名。只需下载一次。
 
 适用于 Windows 版 FishMeow 6.1.0 自带的锚。每天北京时间 00:00 触发，最早 00:00:05 开始查询。插件保存鱼塘图，用 RapidOCR 读取天气和金币加成，优先推荐宝涡（金币 +25%），其次比较其他正加成。
 
@@ -14,13 +16,15 @@
 
 插件需要 panel 展示结果，background_task 执行查询和识别，send_group 发送指令，read_images 读取回图。它读取本机锚最近 12 条群消息，按指令、发送者、群号和图片版式匹配。无明确回复对象时可能混入同群其他玩家的鱼塘图。群号快照和报告保存在本机 plugin-data/auto_pond/files 下，图片可能含昵称和贡献值，请自行定期清理。
 
-## 可选的午夜切群
+## 安装包内的午夜切群补丁
 
-标准插件包只查询和推荐。自动修改全局群 B 需要另装 [FishMeow 6.1.0 宿主补丁](host/)，仅在已核对版本和备份后操作。下载该目录内两个 Python 文件放到同一目录。停止主程序，在该目录用 PowerShell 执行以下命令，把示例路径换成自己的程序目录。
+市场导入会安装查询与推荐功能，不会自动修改主程序。要启用自动切群，先在控制台确认 ZIP 签名有效，再将同一个 ZIP 解压至单独文件夹。补丁安装脚本和切群模块位于 `resources/host/install.py` 和 `resources/host/pond_switch.py`。仅支持 Windows 版 FishMeow 6.1.0。已安装 1.2.2 配套补丁的用户无需重复安装。
+
+停止主程序，在解压后的根目录（有 manifest.json 的文件夹）打开 PowerShell。将示例路径改为实际的 FishMeow 程序目录，运行以下命令。
 
 ```powershell
 $root = 'D:\FishMeow'
-& "$root\runtime\python\python.exe" .\install.py $root
+& "$root\runtime\python\python.exe" .\resources\host\install.py $root
 ```
 
 重启主程序并开启自动切群。补丁修改 loop.py、runtime_524.py、plugins_530.py，添加 pond_switch.py。原文件备份在程序目录 auto_pond_backup 中。还原时先关闭自动切群并停止主程序，再运行同一命令并追加 --restore。还原只恢复宿主入口，保留已选群号。升级主程序前先还原。

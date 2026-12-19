@@ -6,7 +6,7 @@
       "min_core_version": "6.1.0",
       "id": "auto_pond",
       "name": "自动查鱼塘",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "platforms": [
         "windows"
       ],
@@ -31,8 +31,8 @@
       "modules": [
         "PIL"
       ],
-      "size": 8754,
-      "sha256": "9cce602ea1d130a3f60de2f2cc2b0f2822d8a41de0c4de2b63587ff2078c9ee1",
+      "size": 12492,
+      "sha256": "ec3680ee01f9638c4554b9c81a0b686550ccb6781af42747d7a39ed555b8073b",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip"
     },
     {

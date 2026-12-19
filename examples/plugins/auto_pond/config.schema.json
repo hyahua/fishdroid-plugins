@@ -5,7 +5,7 @@
     "default": false
   },
   "auto_switch": {
-    "label": "午夜优选金币鱼塘并修改全局群 B（须安装配套补丁）",
+    "label": "午夜优选金币鱼塘并修改全局群 B（先安装包内 resources/host 补丁）",
     "type": "boolean",
     "scope": "global",
     "default": false
