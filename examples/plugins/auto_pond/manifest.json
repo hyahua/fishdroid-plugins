@@ -3,7 +3,7 @@
   "min_core_version": "6.1.0",
   "id": "auto_pond",
   "name": "自动查鱼塘",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "platforms": [
     "windows"
   ],
@@ -11,6 +11,7 @@
   "mode": "enhance",
   "storage": "persistent",
   "events": [
+    "on_start",
     "on_schedule",
     "on_panel",
     "on_task_error",

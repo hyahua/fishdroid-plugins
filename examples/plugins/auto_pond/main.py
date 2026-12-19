@@ -3,6 +3,14 @@ import time
 
 def handle(ctx):
     event, state = ctx["event"], ctx["state"]
+    if event == "on_start":
+        if ctx.get("debug") or ctx["mode"] != "enhance" or not ctx["settings"]["install_patch"]:
+            return {}
+        return {"job": {"install_patch": True}, "panel": "正在检查午夜切群补丁…"}
+    if ctx.get("data", {}).get("source") == "on_start":
+        if event == "on_task_error":
+            return {"panel": "补丁检查失败，请查看插件日志。"}
+        return {}
     if event == "on_task_error":
         state.pop("busy", None)
         return {"panel": "查询中断，请检查 OneBot 连接和插件日志。"}

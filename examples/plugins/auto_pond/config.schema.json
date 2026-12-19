@@ -1,11 +1,17 @@
 {
+  "install_patch": {
+    "label": "启用时自动备份并安装切群补丁（修改主程序，首次安装后需重启）",
+    "type": "boolean",
+    "scope": "global",
+    "default": true
+  },
   "enabled_all": {
     "label": "允许通过本机 OneBot 向所有含该机器人的群发查询（独立于主程序干跑）",
     "type": "boolean",
     "default": false
   },
   "auto_switch": {
-    "label": "午夜优选金币鱼塘并修改全局群 B（先安装包内 resources/host 补丁）",
+    "label": "午夜优选金币鱼塘并修改全局群 B（补丁生效后可用）",
     "type": "boolean",
     "scope": "global",
     "default": false

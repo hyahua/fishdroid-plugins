@@ -1,6 +1,6 @@
-# 自动查鱼塘 1.2.3
+# 自动查鱼塘 1.2.4
 
-[下载完整签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip)。同一份 ZIP 可直接导入插件市场，也可以解压安装内附的午夜切群补丁。两部分均纳入项目签名。只需下载一次。
+[下载完整签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip)。市场安装和本地 ZIP 导入共用同一份签名包。首次保存并启用增强模式时，插件默认自动备份、安装午夜切群补丁，无需解压或运行脚本。
 
 适用于 Windows 版 FishMeow 6.1.0 自带的锚。每天北京时间 00:00 触发，最早 00:00:05 开始查询。插件保存鱼塘图，用 RapidOCR 读取天气和金币加成，优先推荐宝涡（金币 +25%），其次比较其他正加成。
 
@@ -16,18 +16,20 @@
 
 插件需要 panel 展示结果，background_task 执行查询和识别，send_group 发送指令，read_images 读取回图。它读取本机锚最近 12 条群消息，按指令、发送者、群号和图片版式匹配。无明确回复对象时可能混入同群其他玩家的鱼塘图。群号快照和报告保存在本机 plugin-data/auto_pond/files 下，图片可能含昵称和贡献值，请自行定期清理。
 
-## 安装包内的午夜切群补丁
+## 自动安装午夜切群补丁
 
-市场导入会安装查询与推荐功能，不会自动修改主程序。要启用自动切群，先在控制台确认 ZIP 签名有效，再将同一个 ZIP 解压至单独文件夹。补丁安装脚本和切群模块位于 `resources/host/install.py` 和 `resources/host/pond_switch.py`。仅支持 Windows 版 FishMeow 6.1.0。已安装 1.2.2 配套补丁的用户无需重复安装。
+FishMeow 导入后会先停用插件，待用户授权。首次启用增强模式后，插件在后台检查已安装的签名包和宿主源码。默认开启「启用时自动备份并安装切群补丁」。如只需查询，请在启用前关闭该项。安装检查本身不会发群消息。
 
-停止主程序，在解压后的根目录（有 manifest.json 的文件夹）打开 PowerShell。将示例路径改为实际的 FishMeow 程序目录，运行以下命令。
+首次安装成功后，面板提示重启主程序。等本轮收竿后在控制台重启一次，再打开自动切群。已安装相同补丁会跳过写入。补丁安装与全群发消息、自动切群分别控制，后两项默认关闭。安装失败时请查看插件日志，未安装补丁时只提供查询和推荐。
+
+补丁仅支持 Windows 版 FishMeow 6.1.0 已验证的源码。自动备份 loop.py、runtime_524.py、plugins_530.py 至程序目录 auto_pond_backup，再写入 pond_switch.py 和三个调度入口。版本或文件校验未通过时保留原文件。升级主程序前建议还原。
+
+停用或卸载插件后，切群逻辑不再生效，已写入的宿主文件和全局群号会保留。若需恢复原始文件，先停用插件、停止主程序。解压原签名包后在解压目录运行下面的还原命令，将示例路径改为实际安装目录。这一步仅用于撤销补丁。
 
 ```powershell
 $root = 'D:\FishMeow'
-& "$root\runtime\python\python.exe" .\resources\host\install.py $root
+& "$root\runtime\python\python.exe" .\resources\host\install.py $root --restore
 ```
-
-重启主程序并开启自动切群。补丁修改 loop.py、runtime_524.py、plugins_530.py，添加 pond_switch.py。原文件备份在程序目录 auto_pond_backup 中。还原时先关闭自动切群并停止主程序，再运行同一命令并追加 --restore。还原只恢复宿主入口，保留已选群号。升级主程序前先还原。
 
 23:45 起只暂停继承全局群 B 的账号新开自动抛竿，正常等待收竿。到 00:12 仍有相关账号忙碌则放弃本轮。金币加成相同时优先保留当前群，其次取群号较小者。没有识别到正加成时保留原群。查询结束后按原调度继续，最晚 00:15 解除等待。固定群 B 和账号启停设置均保留。请确认继承账号均能加入候选群。手动查询不切群。
 

@@ -222,6 +222,17 @@ def refresh_groups(call, uid, bot, storage, deadline, extra_groups=""):
 
 def run(ctx):
     cfg = ctx["settings"]
+    if ctx["event"] == "on_start":
+        if ctx.get("debug") or not cfg.get("install_patch") or not ctx["job"].get("install_patch"):
+            return {}
+        try:
+            from host.install import install_for_plugin
+            status = install_for_plugin(ctx)
+        except (ValueError, RuntimeError) as exc:
+            status = "未安装切群补丁：" + str(exc)[:100]
+        except Exception as exc:
+            status = "切群补丁安装失败，请检查目录权限和备份：" + type(exc).__name__
+        return {"panel": status, "log": status}
     uid, bot = str(ctx["uid"]), cfg["bot"].strip()
     if ctx.get("debug") or not cfg["enabled_all"] or not bot.isdigit() or not uid.isdigit():
         return {"panel": "未授权全群查询或账号设置无效。"}
