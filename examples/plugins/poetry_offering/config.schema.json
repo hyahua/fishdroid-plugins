@@ -1,0 +1,9 @@
+{
+  "fallback_threshold": {
+    "type": "integer",
+    "min": 1,
+    "max": 10000,
+    "default": 29,
+    "label": "备用体力阈值（仅本体献祭日志缺失时使用，请与本体保持一致）"
+  }
+}

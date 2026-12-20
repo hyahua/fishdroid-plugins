@@ -1,4 +1,8 @@
 """仅在宿主明确标记未达阈值时抽取。诗句正文也是持久化去重键。"""
+import json
+import re
+import time
+from pathlib import Path
 from random import SystemRandom
 
 POEMS = {
@@ -306,35 +310,145 @@ POEMS = {
 RNG = SystemRandom()
 
 
-def status(used):
-    left = len(POEMS) - len(used)
-    if not left:
-        return "300 句已全部抽完，后续沿用本体原词。"
-    return f"已抽 {len(used)} / {len(POEMS)} 句，剩余 {left} 句。"
+# One ledger per installation. Only matching, authorized pending attempts are settled.
+ROOT = Path.cwd().parent
+TTL = 600
+GRACE = 120
+MARK = re.compile(rb"\| evt=offer\.threshold_fallback uin=(\d+) gid=(\d+) mid=\S+ min_stamina=(\d+)\b")
+
+
+def day(ts):
+    return time.strftime("%Y-%m-%d", time.gmtime(ts + 8 * 3600))
+
+
+def tail(folder, filename, limit):
+    path = ROOT / folder / filename
+    try:
+        if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
+            return []
+        with path.open("rb") as f:
+            start = max(0, f.seek(0, 2) - limit)
+            f.seek(start)
+            rows = f.read(limit).splitlines()
+            return rows[1:] if start else rows
+    except OSError:
+        return []
+
+
+def threshold(ctx, uid, group):
+    # The core logs the effective threshold just before dispatching this event.
+    value = ctx["data"].get("min_stamina")
+    if type(value) is int and 0 < value <= 10000:
+        return value, "宿主"
+    if not ctx.get("debug"):
+        stamps = {time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ctx["time"]-i)).encode()
+                  for i in range(-1, 6)}
+        for raw in reversed(tail("logs", "offering.log", 32768)):
+            if raw[:19] not in stamps:
+                continue
+            match = MARK.search(raw)
+            if match and match[1].decode() == uid and match[2].decode() == group:
+                value = int(match[3][:6])
+                if 0 < value <= 10000:
+                    return value, "宿主"
+    return ctx["settings"].get("fallback_threshold", 29), "备用"
+
+
+def confirmed(ctx, pending):
+    if ctx.get("debug"):
+        rows = ctx["data"].get("samples", [])
+    else:
+        rows = tail("data", "offerings.jsonl", 256 * 1024)
+    for raw in rows:
+        try:
+            row = raw if isinstance(raw, dict) else json.loads(raw)
+        except (ValueError, UnicodeError, RecursionError):
+            continue
+        if not isinstance(row, dict) or row.get("manual") or row.get("variant") != "fire":
+            continue
+        line = row.get("answer")
+        if not isinstance(line, str) or line not in pending or row.get("answer_kind") != "none":
+            continue
+        job = pending[line]
+        ts = row.get("ts")
+        value = row.get("stamina")
+        if (type(ts) not in (float, int) or not job["ts"] <= ts <= min(ctx["time"] + 1, job["ts"] + TTL)
+                or type(value) is not int or str(row.get("uin")) != job["uid"]
+                or str(row.get("group")) != job["group"]):
+            continue
+        yield line, value
+
+
+def settle(ctx, state):
+    pending = state["pending"]
+    for line, job in list(pending.items()):
+        profile = ctx.get("profiles", {}).get(job["uid"], {})
+        if not ctx.get("debug") and job["group"] not in profile.get("cards", {}):
+            del pending[line]
+    if not pending:
+        return
+    for line, value in confirmed(ctx, pending):
+        job = pending.pop(line)
+        limit = job["limit"]
+        if value < limit:
+            state["used"].append(line)
+            outcome = "未达标，今日移除"
+        else:
+            outcome = "达标，已放回"
+        state["last"] = f"{line}\n{POEMS[line]}\n体力 {value:+d} / 阈值 {limit} · {outcome}"
+    for line, job in list(pending.items()):
+        if ctx["time"] - job["ts"] > TTL + GRACE:
+            del pending[line]
+            state["last"] = line + "\n未确认结算，已放回"
+
+
+def summary(state):
+    count = len(state["used"])
+    waiting = len(state["pending"])
+    left = len(POEMS) - count
+    return (f'{state["day"]} · 共用词库 {left} / {len(POEMS)}\n'
+            f'今日移除 {count} · 待结算 {waiting} · 可抽 {left-waiting}\n'
+            + ("今日已用完，沿用本体原词。\n" if not left else "")
+            + "北京时间零点刷新" + ("\n" + state["last"] if state.get("last") else ""))
 
 
 def handle(ctx):
-    shared = ctx["shared"]
-    used = shared.get("used", [])
-    if (not isinstance(used, list) or any(not isinstance(v, str) or v not in POEMS for v in used)
-            or len(set(used)) != len(used)):
-        return {"action": "PASS", "panel": "抽取记录异常，已暂停替换，请检查插件数据。"}
-    if ctx["event"] in ("on_panel", "on_start"):
-        last = ("\n上次抽到 " + used[-1] + "\n" + POEMS[used[-1]]) if used else ""
-        hint = "\n仅在未达阈值且本体选用随机词时抽取。" if not used else ""
-        if ctx.get("mode") != "enhance":
-            hint = "\n当前未启用增强模式，保留本体原词。"
-        return {"panel": status(used) + last + hint}
-    if ctx["event"] != "before_offering" or ctx.get("mode") != "enhance":
-        return {"action": "PASS"}
-    if ctx["data"].get("threshold_fallback") is not True:
-        return {"action": "PASS"}
-    seen = set(used)
-    remaining = [line for line in POEMS if line not in seen]
-    if not remaining:
-        return {"action": "PASS", "panel": status(used)}
-    line = RNG.choice(remaining)
-    shared["used"] = used + [line]
-    panel = line + "\n" + POEMS[line] + "\n" + status(shared["used"])
-    return {"action": "MODIFY", "answer": line, "panel": panel, "log": status(shared["used"])}
-
+    event = ctx["event"]
+    if ctx.get("mode") != "enhance" and not ctx.get("debug"):
+        return {"action":"PASS", "panel":"观察模式不替换献祭词。请启用增强模式。"}
+    state = ctx["shared"]
+    today = day(ctx["time"])
+    # 1.0.1 kept no day or result. Its drawn list is not evidence of a failed settlement.
+    if state.get("day") != today:
+        state.clear()
+        state.update(day=today, used=[], pending={})
+    used, pending = state.get("used"), state.get("pending")
+    if (not isinstance(used, list) or not isinstance(pending, dict)
+            or any(not isinstance(v, str) or v not in POEMS for v in used)
+            or len(set(used)) != len(used) or set(used).intersection(pending)
+            or any(k not in POEMS or not isinstance(p, dict)
+                   or not all(isinstance(p.get(a), str) for a in ("uid","group"))
+                   or type(p.get("ts")) not in (float,int) or type(p.get("limit")) is not int
+                   for k,p in pending.items())):
+        return {"action":"PASS","panel":"今日记录异常，暂停替换，次日零点刷新。"}
+    if event != "before_offering":
+        before = len(pending)
+        if before:
+            settle(ctx, state)
+        answer = {"panel":summary(state)}
+        if len(pending) != before:
+            answer["log"] = answer["panel"]
+        return answer
+    data = ctx["data"]
+    uid, group = str(ctx["uid"]), str(data.get("group") or "")
+    if data.get("threshold_fallback") is not True or not uid or not group:
+        return {"action":"PASS"}
+    blocked = set(used).union(pending)
+    choices = [line for line in POEMS if line not in blocked]
+    if not choices:
+        return {"action":"PASS", "panel":summary(state)}
+    limit, source = threshold(ctx, uid, group)
+    line = RNG.choice(choices)
+    pending[line] = {"uid":uid,"group":group,"ts":ctx["time"],"limit":limit}
+    state["last"] = f"{line}\n{POEMS[line]}\n等待结算 · {source}阈值 {limit}"
+    return {"action":"MODIFY","answer":line,"panel":summary(state),"log":state["last"]}

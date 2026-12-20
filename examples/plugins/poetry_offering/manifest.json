@@ -1,7 +1,7 @@
 {
   "id": "poetry_offering",
   "name": "诗词献祭",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "api_version": 4,
   "min_core_version": "6.1.0",
   "scope": "hybrid",
@@ -14,11 +14,15 @@
   "events": [
     "before_offering",
     "on_start",
-    "on_panel"
+    "on_panel",
+    "on_timer",
+    "on_settlement"
   ],
   "permissions": [
     "control_offering",
-    "panel"
+    "panel",
+    "read_profile",
+    "read_stats"
   ],
   "custom_api": {
     "needs_alternative": {
@@ -32,5 +36,6 @@
         ]
       ]
     }
-  }
+  },
+  "interval": 15
 }
