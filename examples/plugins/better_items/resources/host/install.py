@@ -1,4 +1,4 @@
-"""FishMeow / FishDroid 6.1.0 至 6.1.2 的道具补丁。只由签名插件后台任务调用。"""
+"""FishMeow / FishDroid 道具补丁。只由签名插件后台任务调用。"""
 import hashlib
 import json
 import zipfile
@@ -6,7 +6,7 @@ from pathlib import Path
 from . import lifecycle as lc
 
 HERE = Path(__file__).resolve().parent
-SUPPORTED = ("6.1.0", "6.1.1", "6.1.2")
+SUPPORTED = ("6.1.0", "6.1.1", "6.1.2", "6.2.0", "6.2.1", "6.2.2", "6.3.0")
 
 
 def core_version(main):
@@ -18,6 +18,83 @@ def core_version(main):
 
 def read(name):
     return (HERE / name).read_text("utf-8")
+
+
+def add_wangji(edits, modern):
+    # 不接管原版药品选择。仅将勾选追加的忘机从即时消费路径移到成功排期后。
+    api = "better_wangji" if modern else "better_items"
+    def add(path, anchor, replacement):
+        edits.setdefault("app/"+path+".py", []).append((anchor,replacement.replace("WJ.",api+".")))
+    if modern:
+        # 6.2+ 的既有内存适配只支持两个旧包。新功能由用户确认的安装任务独立安装。
+        # 不改动旧包白名单，复用原有的账号授权、冲突处理和页面中间件。
+        edits["app/plugins_530.py"] = edits["app/plugins_530.py"][:4]
+        for path in ("items","casting","records","loop"):
+            edits["app/"+path+".py"] = []
+        for name in list(edits):
+            if name not in ("app/items.py","app/casting.py","app/loop.py","app/records.py","app/plugins_530.py"):
+                del edits[name]
+        add("item_extensions", "class ItemBindings:", '''def installed_wangji(m):
+    from . import better_lifecycle
+    return (m.get("id")==LEGACY and m.get("signed") and m.get("trusted")
+            and m.get("sha256")==better_lifecycle.PACKAGE)
+
+
+class ItemBindings:''')
+        add("item_extensions",'            legacy = m.get("memory_binding")',
+            '            legacy = m.get("memory_binding") or installed_wangji(m)')
+        add("item_extensions",'                    self.legacy, self.item_script = bind_legacy(self, m)',
+            '''                    if installed_wangji(m):
+                        from . import better_wangji as installed
+                        raw = self.path(row).read_bytes()
+                        if hashlib.sha256(raw).hexdigest() != m["sha256"]:
+                            raise ValueError("道具包摘要已改变")
+                        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                            self.item_script = legacy_ui(z)
+                        self.legacy = installed
+                    else:
+                        self.legacy, self.item_script = bind_legacy(self, m)''')
+        add("item_extensions",'        if manifest.get("memory_binding"):',
+            '''        if installed_wangji(manifest) and event == "on_panel" and self.legacy_active(uid):
+            payload = self.legacy.panel(self.p, uid)
+        if manifest.get("memory_binding"):''')
+    for path in ("stamina","items","records","loop","casting"):
+        if modern or path in ("stamina", "records"):
+            anchor = "\nimport time\n"
+            add(path,anchor,anchor+"from . import "+api+"\n")
+    add("items","        if not item_catalog.is_bait(item.get(\"id\")):",
+        '''        if str(item.get("id")) == "20" and WJ.wangji_on(self):
+            return False
+        if not item_catalog.is_bait(item.get("id")):''')
+    add("items",'        points = int(delta // max(1, int(self.stamina_regen)))',
+        '''        WJ.wangji_reschedule(self,delta)
+        points = int(delta // max(1, int(self.stamina_regen)))''')
+    add("records",'                    respect_stamina=(shortage_chain and not used),\n                )',
+        '''                    respect_stamina=(shortage_chain and not used),
+                )
+                if shortage_chain and not used:
+                    WJ.wangji_plan(self)''')
+    add("stamina",'                "stamina_shortage_ts": time.time(),',
+        '''                "stamina_shortage_ts": time.time(),
+                WJ.WJ_CD: 0,  # 仅使用本轮背包识别到的双生冷却。''')
+    add("stamina",'            if self.item_use_enabled and self._has_usable_stamina_items():',
+        '''            if self.item_use_enabled and (self._has_usable_stamina_items()
+                    or (WJ.wangji_on(self) and WJ.wangji_available(self) and WJ.karma_ready(self))):''')
+    add("stamina",'        self._schedule_next_cast(info, cast_now=False, respect_stamina=True)',
+        '''        self._schedule_next_cast(info, cast_now=False, respect_stamina=True)
+        if not self._state.get("refresh_stage"):
+            WJ.wangji_plan(self)''')
+    add("loop",'        # 背包刚确认“生效中”的免消耗药时，',
+        '''        if WJ.wangji_gate(self):
+            return
+        if self._state.get(WJ.WJ_KEY):
+            free = True  # 仅本轮通过起抛门槛。实际免耗次数等忘机成功后再写。
+        # 背包刚确认“生效中”的免消耗药时，''')
+    anchor = ('        cmd, followup = self._item_hook("twin_before"' if modern else
+              '        cmd, twin = better_items.twin_before(self, cmd, act, reason)')
+    add("casting",anchor,'''        if not await WJ.wangji_use(self, cmd, reason):
+            return False
+'''+anchor)
 
 
 def changes(root, previous=None):
@@ -241,12 +318,26 @@ def changes(root, previous=None):
     if previous:
         main = main.replace("_" + suffix, "_" + previous)
         suffix = previous
+        # 旧版控件要逐字节重建，供 6.1.2 升级时验证历史补丁。
+        ui = edits["web/assets/item-list.js"]
+        old_controls = "".join(line for line in read("controls.js").splitlines(True)
+                               if "Number(r.id)===20" not in line)
+        edits["web/assets/item-list.js"] = [(a,b.replace(read("controls.js"),old_controls),*rest)
+                                              for a,b,*rest in ui]
+    else:
+        add_wangji(edits,suffix.startswith(("6_2_", "6_3_")))
+        if "web/ui-12.html" in edits:
+            edits["web/ui-12.html"] = [(a,b.replace("bi=1204","bi=1300")) for a,b in edits["web/ui-12.html"]]
     imports = {line.split(",")[0] for line in main.splitlines() if line.startswith("from .")}
-    for old, prefix, symbol in [
+    targets = [
         ("items", "items", "ItemsMixin"),
         ("runtime_524", "runtime", "RuntimeMixin"),
         ("plugins_530", "plugins", "Plugins"),
-    ]:
+    ]
+    if "app/item_extensions.py" in edits:
+        targets = [row for row in targets if row[2] != "RuntimeMixin"]
+        targets.append(("item_extensions","item_extensions","ItemBindings"))
+    for old, prefix, symbol in targets:
         versioned = f"{prefix}_{suffix}"
         if f"from .{versioned} import {symbol}" in imports:
             rules = edits.pop(f"app/{old}.py")
@@ -256,7 +347,7 @@ def changes(root, previous=None):
         elif f"from .{old} import {symbol}" not in imports:
             raise ValueError("无法确认主程序的 " + symbol + " 入口")
     override = "web/assets/item-list-5238.js"
-    if override in main and (root / override).is_file():
+    if "web/assets/item-list.js" in edits and override in main and (root / override).is_file():
         edits[override] = edits.pop("web/assets/item-list.js")
     return edits
 
@@ -280,7 +371,13 @@ def render(rules, originals, code, package):
         patches[name] = patched
         hashes[name] = lc.sha(original), lc.sha(patched)
     meta = dict(PACKAGE=package, FILES=hashes, RULE_HASH=lc.sha(code), HOST=host)
-    helper = (read("lifecycle.py") + "\n" + "\n".join(f"{k} = {v!r}" for k,v in meta.items()) + "\n").encode()
+    if any(n.startswith("app/item_extensions") for n in rules):
+        meta.update(MODULE="app/better_wangji.py",BACKUP="better-items-backup-130")
+    lifecycle = read("lifecycle.py")
+    if package in ("4aeebacff7e00bf5b58488411e705830e37b1cac499466ac3c48df18ed444899",
+                   "897e6be71d4dbb44cae8f40416293958acbd6002f071f44b68d12011184f7f6b"):
+        lifecycle = lifecycle.replace("files, folder_name=None","files").replace("(folder_name or BACKUP)","BACKUP")
+    helper = (lifecycle + "\n" + "\n".join(f"{k} = {v!r}" for k,v in meta.items()) + "\n").encode()
     compile(helper, lc.HELPER, "exec")
     after = patches[host]
     placeholder = b'BI_HELPER_HASH = "' + b"0"*64
@@ -325,7 +422,9 @@ def previous_patch(root, rules, code, package):
         raise ValueError("检测到多份旧补丁，请先核对备份")
     prior = changes(root, old[0])
     module = checked(root, lc.MODULE)
-    if module != code:
+    if module and lc.sha(module)=="4e740227a0011cb6fdd3bfd871230093950349f5a59862596cf92ba71abb9339":
+        package = "897e6be71d4dbb44cae8f40416293958acbd6002f071f44b68d12011184f7f6b"
+    elif module != code:
         if not module or lc.sha(module) != "25bee302908c55530e9e82937e2500e23bb2b9cc6e2114b8cfefc27597913dca":
             raise ValueError("旧道具补丁无法确认，未覆盖")
         package = "4aeebacff7e00bf5b58488411e705830e37b1cac499466ac3c48df18ed444899"
@@ -355,12 +454,15 @@ def plan(root, code, package, restore=False):
         raise ValueError("请先卸载联合版并重启服务")
     compile(code, lc.MODULE, "exec")
     rules = changes(root)
+    modern = any(n.startswith("app/item_extensions") for n in rules)
+    module_path = "app/better_wangji.py" if modern else lc.MODULE
+    backup = "better-items-backup-130" if modern else lc.BACKUP
     previous = previous_patch(root, rules, code, package)
     def content(name):
         return previous[name][1] if name in previous else checked(root, name)
     backups, originals, current_files = {}, {}, {}
     for name in rules:
-        key = lc.BACKUP + "/" + name
+        key = backup + "/" + name
         saved = content(key)
         current = current_files[name] = content(name)
         if current is None:
@@ -370,13 +472,13 @@ def plan(root, code, package, restore=False):
     rendered, helper, hashes = render(rules, originals, code, package)
     patches = {n:(current_files[n],v) for n,v in rendered.items()}
     modules = {}
-    for name, expected in ((lc.MODULE, code), (lc.HELPER, helper)):
+    for name, expected in ((module_path, code), (lc.HELPER, helper)):
         current = content(name)
         if current not in (None, expected):
             raise ValueError(f"{name} 已变化，请检查现有补丁和备份")
         modules[name] = current, None if restore else expected
     for name, (current, patched) in patches.items():
-        saved, original = backups[lc.BACKUP + "/" + name]
+        saved, original = backups[backup + "/" + name]
         if current != original and (saved is None or current != patched):
             raise ValueError(f"{name} 或备份已变化，未覆盖")
         if restore:
@@ -426,7 +528,7 @@ def install_for_plugin(ctx):
         raise ValueError("插件配置已变化，请重新保存")
     lc.commit(root, ops)
     if restore:
-        lc.cleanup(root, hashes)
+        lc.cleanup(root, hashes, "better-items-backup-130" if any(n.startswith("app/item_extensions") for n in hashes) else lc.BACKUP)
         return "道具补丁已还原，请重启服务。", False
     if not ops:
         return "道具补丁已就绪，请授权群 A，在账号列表打开道具管理。", False

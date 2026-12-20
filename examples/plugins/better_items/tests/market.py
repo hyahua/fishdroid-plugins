@@ -22,7 +22,10 @@ async def exercise(source, root):
     ph = module("Plugins")
     assert version in install.SUPPORTED
     targets = install.changes(root)
-    for symbol in ("Plugins", "ItemsMixin", "RuntimeMixin"):
+    modern=version.startswith(("6.2.", "6.3."))
+    mod="app/better_wangji.py" if modern else lc.MODULE
+    backup="better-items-backup-130" if modern else lc.BACKUP
+    for symbol in ("Plugins", "ItemsMixin", "ItemBindings" if modern else "RuntimeMixin"):
         assert Path(module(symbol).__file__).relative_to(root).as_posix() in targets
     p = SimpleNamespace(VERSION=version, _accounts={"11": {}, "12": {}},
                         _all_uins=lambda: ["11", "12"], anchor_entries={}, hubs={},
@@ -30,7 +33,11 @@ async def exercise(source, root):
     manager = ph.Plugins
     if "--install-hook" in sys.argv:
         from app.plugin_install import InstallHooks
-        class ConsolePlugins(InstallHooks, ph.Plugins):
+        if modern:
+            from app.main import ConsolePlugins as Parent
+        else:
+            class Parent(InstallHooks,ph.Plugins): pass
+        class ConsolePlugins(Parent):
             async def _restart_after_patch(self, name, package, updater):
                 self.reboots.append((name, package))
         manager = ConsolePlugins
@@ -50,7 +57,7 @@ async def exercise(source, root):
     try:
         await h.extras(dict(action="download", id=NAME, confirm=package))
         assert not h.config[NAME]["enabled"]
-        assert (root/lc.MODULE).exists() == ("--upgrade" in sys.argv)
+        assert (root/mod).exists() == ("--upgrade" in sys.argv)
         if "--install-hook" in sys.argv:
             request = dict(action="install_patch", id=NAME, confirm=package)
             result = await h.change(request)
@@ -81,15 +88,15 @@ async def exercise(source, root):
         await save()
         print(version, h.platform, ph.__name__, h.cards.get(NAME), flush=True)
         assert (root/lc.HELPER).is_file(), list(h.logs)[-6:]
-        files = list(install.changes(root)) + [lc.MODULE,lc.HELPER]
+        files = list(install.changes(root)) + [mod,lc.HELPER]
         first = {n:(root/n).read_bytes() for n in files}
         await save()
         assert all(first[n] == (root/n).read_bytes() for n in files)
         assert "已就绪" in h.cards[NAME], list(h.logs)[-5:]
         await save(restore_patch=True)
-        assert not (root/lc.MODULE).exists() and not (root/lc.BACKUP).exists()
+        assert not (root/mod).exists() and not (root/backup).exists()
         assert all((source/n).read_bytes()==(root/n).read_bytes() for n in install.changes(root))
-        ops,_ = install.plan(root, first[lc.MODULE], package)
+        ops,_ = install.plan(root, first[mod], package)
         put = lc.put
         def fail(path, value):
             if path == root/"app/loop.py":
@@ -104,7 +111,7 @@ async def exercise(source, root):
         finally:
             lc.put = put
         await save()
-        assert (root/lc.MODULE).exists()
+        assert (root/mod).exists()
         assert h.config[NAME]["enabled"]
     finally:
         await h.close()

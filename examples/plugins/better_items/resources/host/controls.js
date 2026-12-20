@@ -64,6 +64,7 @@ var better = false;
       return '<input type="number" min="0" step="1" max="'+max+'" inputmode="numeric" value="'+r.better[key]+'"'+attrs(r,key,label)+'>';
     }
     function twinOption(r) {
+      if (better && Number(r.id)===20) return '<label class="bi-twin" title="需授权群 B。体力不足且其他体力道具均不可用时，等双生就绪，临近抛竿才用忘机，追加编织和双生。开启自动渎神时须达到门槛。"><input type="checkbox"'+attrs(r,"wangji","忘机追加")+(r.better.wangji?' checked':'')+'>追加</label>';
       if (!better || Number(r.id)!==48) return "";
       return '<label class="bi-twin" title="需授权群 B。使用归元成功后，下一竿追加双生。遇双生冷却，等到期后补发一次。"><input type="checkbox"'+attrs(r,"twin","追加双生")+(r.better.twin?' checked':'')+'>追加双生</label>';
     }

@@ -97,8 +97,8 @@ def remove(root, own_hash, previous_index, new_index):
     cleanup(root, FILES)
 
 
-def cleanup(root, files):
-    backup = root / BACKUP
+def cleanup(root, files, folder_name=None):
+    backup = root / (folder_name or BACKUP)
     for name, (expected, _) in files.items():
         path = backup / name
         try:

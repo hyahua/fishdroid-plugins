@@ -29,6 +29,9 @@ setImmediate(()=>{
  assert.equal(d.querySelectorAll('[data-bi="twin"]').length,1);
  assert.equal(q('[data-id="48"][data-bi="twin"]').checked,false);
  edit(48,"twin");
+ assert.equal(d.querySelectorAll('[data-bi="wangji"]').length,1);
+ assert.equal(q('[data-id="20"][data-bi="wangji"]').checked,false);
+ edit(20,"wangji");
  assert.equal(q('[data-bi="overflow"][data-id="16"]').checked,true);
  edit(1,"only","invert");edit(1,"reserve","8");edit(1,"overflow");
  q('[data-cat="consumable"]').click(); q("[data-sort]").click();
@@ -42,6 +45,8 @@ setImmediate(()=>{
  assert.equal(d.querySelectorAll("[data-bi=daily]").length,0);
  assert.equal(post.items[1].better.overflow,true);
  assert.equal(post.items[48].better.twin,true);
+ assert.equal(post.items[20].better.wangji,true);
+ assert.equal(post.items[20].mode,undefined);
  assert.equal(post.items[48].mode,undefined);
  assert.equal(post.items[16].mode,"inherit");
  console.log("DOM controls, sorting, save and inheritance OK");

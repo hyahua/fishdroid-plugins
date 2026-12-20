@@ -30,7 +30,7 @@ class Trial(Core, ModesMixin, CastingMixin):
     async def _send(self,group,text,**kwargs):
         self.out.append(text)
         if kwargs["reason"]=="item.use":
-            self._receipts["11"]=("48",self.confirmed)
+            self._receipts["11"]=(text.split()[-1],self.confirmed)
         return self.sent
 
 def test_twins():
