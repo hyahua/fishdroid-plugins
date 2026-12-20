@@ -10,7 +10,7 @@
 | [自动查鱼塘 · 修复补丁](examples/plugins/pond_fix630/) | 仅 6.3.0 · Android / Windows | 1.1.0 · 多账号合并去重，分批查塘，漏查和识别异常补查一次，全部完成后切群并私信统计。支持从 1.0.0 直接升级 | [下载签名补丁](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip) |
 | [今日鱼获·完整版](examples/plugins/fish_report/) | 6.1.0 | 1.2.10 · 多账号今日与昨日海报、自动补录今日精灵和幽影、全群查询黑名单 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
-| [诗词献祭](examples/plugins/poetry_offering/) | 6.1.0 | 1.1.0 · 账号共用 300 句，结算未达标才移除，北京时间零点刷新 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/poetry_offering.zip) |
+| [诗词献祭](examples/plugins/poetry_offering/) | 6.4.0 | 1.2.0 · 内置 300 句，支持自定义词库与排除项，跨账号共用，零点刷新 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/poetry_offering.zip) |
 | [抛收竿策略示例](examples/plugins/strategy_demo/) | 6.0.0 | 直接收竿、短延时、普通竿、替换倒转和动态超时 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/strategy_demo.zip) |
 | [钓鱼简报](examples/plugins/daily_board/) | 5.32.0 | 发送 `/简报` 或 `钓鱼简报`，在总览查看收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/daily_board.zip) |
 | [问候指令](examples/plugins/hello_fish/) | 5.30.0 | 配置回复文字，发送 `/问好` 测试 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/hello_fish.zip) |

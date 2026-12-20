@@ -395,60 +395,130 @@ def settle(ctx, state):
             outcome = "未达标，今日移除"
         else:
             outcome = "达标，已放回"
-        state["last"] = f"{line}\n{POEMS[line]}\n体力 {value:+d} / 阈值 {limit} · {outcome}"
+        state["last"] = f"{line}\n{POEMS.get(line, '自定义词句')}\n体力 {value:+d} / 阈值 {limit} · {outcome}"
     for line, job in list(pending.items()):
         if ctx["time"] - job["ts"] > TTL + GRACE:
             del pending[line]
             state["last"] = line + "\n未确认结算，已放回"
 
 
-def summary(state):
-    count = len(state["used"])
-    waiting = len(state["pending"])
-    left = len(POEMS) - count
-    return (f'{state["day"]} · 共用词库 {left} / {len(POEMS)}\n'
-            f'今日移除 {count} · 待结算 {waiting} · 可抽 {left-waiting}\n'
-            + ("今日已用完，沿用本体原词。\n" if not left else "")
-            + "北京时间零点刷新" + ("\n" + state["last"] if state.get("last") else ""))
+SEPARATOR = re.compile(r"[;；|\r\n]+")
+PUNCT = re.compile(r"[\s，,。！？!?、：:「」『』“”‘’《》]+")
+COMMANDS = ("抛竿", "收竿", "签到", "背包", "钓鱼记录", "护符", "升级鱼塘", "使用", "丢弃", "发送")
+
+
+def valid_line(line):
+    return (isinstance(line, str) and re.fullmatch(r"[\u3400-\u4dbf\u4e00-\u9fff]{2,24}", line)
+            and not line.startswith(COMMANDS))
+
+
+def library(settings):
+    mode = settings.get("library", "混合")
+    entries = {} if mode == "仅自定义" else POEMS.copy()
+    notes = []
+    duplicates = 0
+    invalid = []
+    def phrases(key, tag):
+        for i, raw in enumerate(SEPARATOR.split(settings.get(key, "")), 1):
+            if not raw.strip():
+                continue
+            line = PUNCT.sub("", raw)
+            if valid_line(line):
+                yield line
+            else:
+                invalid.append(f"{tag}第{i}句")
+    if mode != "仅内置":
+        keys = ["custom"]
+        if settings.get("more"):
+            keys.extend(("custom_2", "custom_3", "custom_4"))
+        for index, key in enumerate(keys, 1):
+            for line in phrases(key, f"{index}栏"):
+                if line in entries:
+                    duplicates += 1
+                else:
+                    entries[line] = POEMS.get(line, "自定义词句")
+    excluded = set(phrases("exclude", "排除栏"))
+    matches = excluded.intersection(entries)
+    for line in matches:
+        del entries[line]
+    if duplicates:
+        notes.append(f"合并重复 {duplicates} 句")
+    if matches:
+        notes.append(f"已排除 {len(matches)} 句")
+    if excluded - matches:
+        notes.append(f"未匹配的排除项 {len(excluded - matches)} 句")
+    if invalid:
+        notes.append(f"跳过无效输入 {len(invalid)} 条（{'、'.join(invalid[:3])}）。请用分号分隔，每句 2～24 个汉字，避开游戏指令。")
+    return mode, entries, notes
+
+
+def report(state, pool):
+    mode, entries, notes = pool
+    total = len(entries)
+    count = len(entries.keys() & set(state["used"]))
+    waiting = len(entries.keys() & state["pending"].keys())
+    left = total - count
+    available = left - waiting
+    builtin = len(entries.keys() & POEMS.keys()) if mode != "仅自定义" else 0
+    custom = total - builtin
+    percent = round(100 * available / total) if total else 0
+    lines = [f'{state["day"]} · 共用词库 {left} / {total} · {mode}',
+             f"内置 {builtin} · 自定义 {custom} · 今日移除 {count} · 待结算 {waiting} · 可抽 {available}",
+             f"可抽比例 {percent}% · 北京时间零点刷新"]
+    if not total:
+        lines.append("当前词库为空，沿用本体原词。请添加有效词句或调整排除项。")
+    elif not left:
+        lines.append("今日已用完，沿用本体原词。")
+    elif not available:
+        lines.append("剩余词句正在等待结算，暂用本体原词。")
+    lines.extend(notes)
+    if state.get("last"):
+        lines.append(state["last"])
+    return {"panel": "\n".join(lines), "ui": {
+        "stats": [{"label": label, "value": value} for label, value in
+                  (("当前可抽",available), ("待结算",waiting), ("今日移除",count), ("词库总数",total))],
+        "chart": [{"label":"内置词句","value":builtin},{"label":"自定义词句","value":custom}],
+        "progress": percent}}
 
 
 def handle(ctx):
     event = ctx["event"]
     if ctx.get("mode") != "enhance" and not ctx.get("debug"):
-        return {"action":"PASS", "panel":"观察模式不替换献祭词。请启用增强模式。"}
+        return {"action":"PASS", "ui":{}, "panel":"观察模式不替换献祭词。请启用增强模式。"}
     state = ctx["shared"]
     today = day(ctx["time"])
-    # 1.0.1 kept no day or result. Its drawn list is not evidence of a failed settlement.
     if state.get("day") != today:
         state.clear()
         state.update(day=today, used=[], pending={})
     used, pending = state.get("used"), state.get("pending")
+    # Entries hidden by a settings change still need their original settlement.
     if (not isinstance(used, list) or not isinstance(pending, dict)
-            or any(not isinstance(v, str) or v not in POEMS for v in used)
+            or any(not valid_line(v) for v in used)
             or len(set(used)) != len(used) or set(used).intersection(pending)
-            or any(k not in POEMS or not isinstance(p, dict)
+            or any(not valid_line(k) or not isinstance(p, dict)
                    or not all(isinstance(p.get(a), str) for a in ("uid","group"))
                    or type(p.get("ts")) not in (float,int) or type(p.get("limit")) is not int
                    for k,p in pending.items())):
-        return {"action":"PASS","panel":"今日记录异常，暂停替换，次日零点刷新。"}
+        return {"action":"PASS","ui":{},"panel":"今日记录异常，暂停替换，次日零点刷新。"}
+    pool = library(ctx["settings"])
     if event != "before_offering":
         before = len(pending)
         if before:
             settle(ctx, state)
-        answer = {"panel":summary(state)}
+        answer = report(state, pool)
         if len(pending) != before:
-            answer["log"] = answer["panel"]
+            answer["log"] = state["last"]
         return answer
     data = ctx["data"]
     uid, group = str(ctx["uid"]), str(data.get("group") or "")
     if data.get("threshold_fallback") is not True or not uid or not group:
         return {"action":"PASS"}
     blocked = set(used).union(pending)
-    choices = [line for line in POEMS if line not in blocked]
+    choices = [line for line in pool[1] if line not in blocked]
     if not choices:
-        return {"action":"PASS", "panel":summary(state)}
+        return {"action":"PASS", **report(state, pool)}
     limit, source = threshold(ctx, uid, group)
     line = RNG.choice(choices)
     pending[line] = {"uid":uid,"group":group,"ts":ctx["time"],"limit":limit}
-    state["last"] = f"{line}\n{POEMS[line]}\n等待结算 · {source}阈值 {limit}"
-    return {"action":"MODIFY","answer":line,"panel":summary(state),"log":state["last"]}
+    state["last"] = f"{line}\n{pool[1][line]}\n等待结算 · {source}阈值 {limit}"
+    return {"action":"MODIFY","answer":line,"log":state["last"], **report(state, pool)}

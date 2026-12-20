@@ -1,9 +1,56 @@
 {
+  "library": {
+    "type": "select",
+    "label": "选词范围",
+    "scope": "global",
+    "default": "混合",
+    "options": [
+      "仅内置",
+      "混合",
+      "仅自定义"
+    ]
+  },
+  "custom": {
+    "type": "string",
+    "label": "自定义词句",
+    "scope": "global",
+    "default": ""
+  },
+  "more": {
+    "type": "boolean",
+    "label": "启用更多词句",
+    "scope": "global",
+    "default": false
+  },
+  "custom_2": {
+    "type": "string",
+    "label": "自定义词句 · 第 2 栏",
+    "scope": "global",
+    "default": ""
+  },
+  "custom_3": {
+    "type": "string",
+    "label": "自定义词句 · 第 3 栏",
+    "scope": "global",
+    "default": ""
+  },
+  "custom_4": {
+    "type": "string",
+    "label": "自定义词句 · 第 4 栏",
+    "scope": "global",
+    "default": ""
+  },
+  "exclude": {
+    "type": "string",
+    "label": "不抽这些句子",
+    "scope": "global",
+    "default": ""
+  },
   "fallback_threshold": {
     "type": "integer",
     "min": 1,
     "max": 10000,
     "default": 29,
-    "label": "备用体力阈值（仅本体献祭日志缺失时使用，请与本体保持一致）"
+    "label": "备用体力阈值"
   }
 }

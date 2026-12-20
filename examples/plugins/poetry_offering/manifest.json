@@ -1,9 +1,9 @@
 {
   "id": "poetry_offering",
   "name": "诗词献祭",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api_version": 4,
-  "min_core_version": "6.1.0",
+  "min_core_version": "6.4.0",
   "scope": "hybrid",
   "mode": "enhance",
   "storage": "persistent",
@@ -37,5 +37,72 @@
       ]
     }
   },
-  "interval": 15
+  "interval": 15,
+  "requires_capabilities": {
+    "plugin_ui": 1
+  },
+  "ui": {
+    "version": 1,
+    "description": "献祭未达阈值时随机选句。结算未达标的句子当天不再抽取，北京时间零点刷新。",
+    "quick": [
+      "$panel"
+    ],
+    "groups": [
+      {
+        "title": "共用词库",
+        "fields": [
+          "library",
+          "custom",
+          "more",
+          "custom_2",
+          "custom_3",
+          "custom_4",
+          "exclude"
+        ]
+      },
+      {
+        "title": "结算",
+        "fields": [
+          "fallback_threshold"
+        ],
+        "advanced": true
+      }
+    ],
+    "fields": {
+      "library": {
+        "hint": "混合模式会将自定义词句加入内置 300 句，所有授权账号共用。",
+        "control": "style"
+      },
+      "custom": {
+        "hint": "用分号分隔，每句 2～24 个汉字。例：清风入我怀；一舟载晚霞。每栏最多 300 字。"
+      },
+      "more": {
+        "hint": "关闭时保留第 2～4 栏内容，暂停抽取这些词句。"
+      },
+      "custom_2": {
+        "when": {
+          "key": "more",
+          "equals": true
+        }
+      },
+      "custom_3": {
+        "when": {
+          "key": "more",
+          "equals": true
+        }
+      },
+      "custom_4": {
+        "when": {
+          "key": "more",
+          "equals": true
+        }
+      },
+      "exclude": {
+        "hint": "填入完整句子，用分号分隔。对内置和自定义词库都生效。"
+      },
+      "fallback_threshold": {
+        "hint": "仅在无法取得本体本次阈值时使用，请与主程序保持一致。"
+      }
+    }
+  }
 }
