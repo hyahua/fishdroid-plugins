@@ -5,7 +5,7 @@
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
 | [自动商店](examples/plugins/auto_shop/) | 6.1.2 · Android / Windows | 1.0.0 · 零点共享货架，各账号按白名单优先买便宜商品，购后统一刷新道具 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip) |
-| [更好的道具](examples/plugins/better_items/) | 6.1.0 · Android / Windows | 1.2.3 · 兼容 6.1.0 和 6.1.1，沿用原版体力药逻辑，支持单药溢出、模式、保留数量和归元追加双生 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
+| [更好的道具](examples/plugins/better_items/) | 6.1.0 · Android / Windows | 1.2.4 · 兼容 6.1.0 至 6.1.2，沿用原版体力药逻辑，支持单药溢出、模式、保留数量和归元追加双生 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.1.0 · Android / Windows | 1.3.0 · 自动查塘、金币优选。启用时默认自动安装切群补丁，首次安装需重启服务 | [下载完整签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [今日鱼获·完整版](examples/plugins/fish_report/) | 6.1.0 | 1.2.10 · 多账号今日与昨日海报、自动补录今日精灵和幽影、全群查询黑名单 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
@@ -40,7 +40,7 @@
 
 已发布的 6.1.0 旧核心会在首次启用时补装。Windows 尝试通过本机接口重启，未成功时需手动重启。旧 Android 需在 FishDroid 停止再启动服务。刷新默认控制台，在「账号列表 → 道具管理」设置。手机窄屏会按道具显示卡片。
 
-**旧版升级**　若 6.1.1 上的 1.2.1 提示「仅支持 6.1.0」且补丁未安装，可直接覆盖升级。已装过补丁的用户请先在控制台卸载旧版，重启服务后再安装市场版。道具设置会保留。详见[安装顺序、权限与卸载说明](examples/plugins/better_items/)。
+**旧版升级**　如果已从 6.1.0 或 6.1.1 云更新到 6.1.2 正式版，安装 1.2.4 时会核验并迁移遗留的 1.2.3 补丁。若还在使用旧主程序且补丁生效，请先卸载插件并重启服务，再升级主程序和安装市场版。道具设置会保留。详见[安装顺序、权限与卸载说明](examples/plugins/better_items/)。
 
 ## 表格内签名插件的安装
 

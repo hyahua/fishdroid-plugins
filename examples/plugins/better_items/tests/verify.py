@@ -13,6 +13,12 @@ version, module = load_core(root)
 ph = module("Plugins")
 ItemsMixin = module("ItemsMixin").ItemsMixin
 RuntimeMixin = module("RuntimeMixin").RuntimeMixin
+if version=="6.1.2":
+    from app.main import Main, ConsolePlugins
+    assert issubclass(Main,module("ShopMixin").ShopMixin)
+    assert issubclass(ConsolePlugins,ph.Plugins)
+    assert Main._best_stamina_item is ItemsMixin._best_stamina_item
+    assert Main._item_allowed is RuntimeMixin._item_allowed
 from app import better_items as b, better_lifecycle as lc, item_catalog as cat
 from app.item_policy import get_item_policy
 from app.webui import items_api

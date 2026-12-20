@@ -20,7 +20,7 @@ async def exercise(source, root):
     from host import install, lifecycle as lc
     version, module = load_core(root)
     ph = module("Plugins")
-    assert version in ("6.1.0", "6.1.1")
+    assert version in install.SUPPORTED
     targets = install.changes(root)
     for symbol in ("Plugins", "ItemsMixin", "RuntimeMixin"):
         assert Path(module(symbol).__file__).relative_to(root).as_posix() in targets
@@ -49,7 +49,8 @@ async def exercise(source, root):
     h.start()
     try:
         await h.extras(dict(action="download", id=NAME, confirm=package))
-        assert not h.config[NAME]["enabled"] and not (root/lc.MODULE).exists()
+        assert not h.config[NAME]["enabled"]
+        assert (root/lc.MODULE).exists() == ("--upgrade" in sys.argv)
         if "--install-hook" in sys.argv:
             request = dict(action="install_patch", id=NAME, confirm=package)
             result = await h.change(request)
@@ -117,5 +118,9 @@ if __name__ == "__main__":
             shutil.copytree(source/folder,root/folder,ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
         (root/"plugins").mkdir()
         (root/"plugins/trusted.sha256").write_bytes(b"2"*64)
+        if "--upgrade" in sys.argv:
+            from upgrade import overlay
+            start = sys.argv.index("--upgrade")+1
+            overlay(source,root,*map(Path,sys.argv[start:start+3]))
         asyncio.run(exercise(source,root))
         subprocess.run([sys.executable,"-B",str(HERE/"verify.py"),str(source),str(root),*sys.argv[2:]],check=True)

@@ -1,4 +1,4 @@
-"""FishMeow / FishDroid 6.1.0 和 6.1.1 的道具补丁。只由签名插件后台任务调用。"""
+"""FishMeow / FishDroid 6.1.0 至 6.1.2 的道具补丁。只由签名插件后台任务调用。"""
 import hashlib
 import json
 import zipfile
@@ -6,13 +6,13 @@ from pathlib import Path
 from . import lifecycle as lc
 
 HERE = Path(__file__).resolve().parent
-SUPPORTED = ("6.1.0", "6.1.1")
+SUPPORTED = ("6.1.0", "6.1.1", "6.1.2")
 
 
 def core_version(main):
     versions = [v for v in SUPPORTED if f'VERSION = "{v}"' in main.splitlines()]
     if len(versions) != 1:
-        raise ValueError("仅支持 6.1.0 和 6.1.1")
+        raise ValueError("仅支持 " + "、".join(SUPPORTED))
     return versions[0]
 
 
@@ -20,7 +20,7 @@ def read(name):
     return (HERE / name).read_text("utf-8")
 
 
-def changes(root):
+def changes(root, previous=None):
     edits = {
         "app/runtime_524.py": [
             ('            self._mark_usage(item_id, ok)', '''            self._mark_usage(item_id, ok)
@@ -174,9 +174,9 @@ def changes(root):
         "web/ui-12.html": [
             ('>道具列表</button>', '>道具管理</button>'),
             # handle_ui 会重写 ?v=，独立的查询参数让浏览器重新获取补丁脚本。
-            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1203&amp;v='),
-            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1203&amp;v='),
-            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1203&amp;v=')],
+            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1204&amp;v='),
+            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1204&amp;v='),
+            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1204&amp;v=')],
         "web/assets/console-pc.js": [
             ("道具列表", "道具管理", None),
             ("overflowText: cfg.stamina_overflow_enable", 'overflowText: cfg.better_items ? "按药品设置" : cfg.stamina_overflow_enable')],
@@ -238,6 +238,9 @@ def changes(root):
     # 云更新会保留旧文件，要按入口的实际导入和静态资源路由选择补丁目标。
     main = (root / "app/main.py").read_text("utf8")
     suffix = core_version(main).replace(".", "_")
+    if previous:
+        main = main.replace("_" + suffix, "_" + previous)
+        suffix = previous
     imports = {line.split(",")[0] for line in main.splitlines() if line.startswith("from .")}
     for old, prefix, symbol in [
         ("items", "items", "ItemsMixin"),
@@ -258,22 +261,11 @@ def changes(root):
     return edits
 
 
-def plan(root, code, package, restore=False):
-    if (root / "data/cloud-update/transaction.json").exists():
-        raise ValueError("请先完成主程序更新")
-    if (root / "better-items-backup-110").exists():
-        raise ValueError("请先卸载联合版并重启服务")
-    compile(code, lc.MODULE, "exec")
+def render(rules, originals, code, package):
     host = None
-    backups, patches, hashes = {}, {}, {}
-    for name, edits in changes(root).items():
-        key = lc.BACKUP + "/" + name
-        for path in (root / key, root / name):
-            if path.resolve() != path:
-                raise ValueError("主程序或备份目录被重定向")
-        saved = lc.content(root / key)
-        current = (root / name).read_bytes()
-        original = current if saved is None else saved
+    patches, hashes = {}, {}
+    for name, edits in rules.items():
+        original = originals[name]
         if name.startswith("app/plugins_"):
             host = name
         text = original.decode("utf-8").replace("\r\n", "\n")
@@ -285,20 +277,101 @@ def plan(root, code, package, restore=False):
         if name.endswith(".py"):
             compile(text, name, "exec")
         patched = (text.replace("\n", "\r\n") if b"\r\n" in original else text).encode("utf8")
-        backups[key] = saved, original
-        patches[name] = current, patched
+        patches[name] = patched
         hashes[name] = lc.sha(original), lc.sha(patched)
     meta = dict(PACKAGE=package, FILES=hashes, RULE_HASH=lc.sha(code), HOST=host)
     helper = (read("lifecycle.py") + "\n" + "\n".join(f"{k} = {v!r}" for k,v in meta.items()) + "\n").encode()
     compile(helper, lc.HELPER, "exec")
-    before, after = patches[host]
+    after = patches[host]
     placeholder = b'BI_HELPER_HASH = "' + b"0"*64
     if after.count(placeholder) != 1:
         raise ValueError("插件管理器入口不匹配")
-    patches[host] = before, after.replace(placeholder, b'BI_HELPER_HASH = "' + lc.sha(helper).encode(), 1)
+    patches[host] = after.replace(placeholder, b'BI_HELPER_HASH = "' + lc.sha(helper).encode(), 1)
+    return patches, helper, hashes
+
+
+def checked(root, name):
+    path = root / name
+    if path.resolve() != path:
+        raise ValueError("主程序或备份目录被重定向")
+    return lc.content(path)
+
+
+# 6.1.2 正式更新包中可能替换旧补丁的共享文件。只接受对应路径的原始字节。
+RELEASE_612 = {
+    "app/casting.py": "368362e732c6c4473d399f909103698e038e4b3774c42cda4f32bdf9fc98cf5f",
+    "app/item_policy.py": "82ecc3cac9f92f582ad498fd6e8c1209eb5d09bf73997ad60e3dfab70625efb0",
+    "app/loop.py": "e156599986a44115f4f26d41c767bbda1036190c23968bf504229c30c0224f31",
+    "app/messages.py": "62d821b6b2b174f36d523b04f686dab24acfd837c1f8dabcdddd93b1460b98aa",
+    "app/records.py": "e91a580e991a9393792e69c6da67180931b5e2c550fe159a341212577b3e84e6",
+    "app/webui/config_api.py": "4f23846ee9e44b866722c3931c3f60c36ecebef92a3d694c3542a8fc5aa6211a",
+    "app/webui/items_api.py": "2aebd2dd9801d63d1bcc89272c4d6e80bcc58602abc9c61568dca603f84bef36",
+    "web/assets/console-pc.js": "2358c3f0a3c5265ea94bf1e8ffddeca3f47e4ea1abefc29ce9fd12e922471323",
+    "web/assets/item-list-5238.js": "33dc0bbd24be676f175c0fd1e680227ddcc82222dab2fe7174c0561fe84961e0",
+    "web/assets/update-check.js": "5e4da65321662bcc9022723c30119d7fe3deb2b181a027c1179bdc35e77b45bf",
+    "web/ui-12.html": "e50d2c0719f01ecc85507c24e7a683ef45af25e10cb19d957dbe89a6d653e364",
+}
+
+
+def previous_patch(root, rules, code, package):
+    # 云更新会覆盖部分补丁，保留旧版本入口。只根据已知模板重建，不执行遗留脚本。
+    if "app/plugins_6_1_2.py" not in rules:
+        return {}
+    old = [v for v in ("6_1_0", "6_1_1")
+           if (root / lc.BACKUP / f"app/plugins_{v}.py").is_file()]
+    if not old:
+        return {}
+    if len(old) != 1:
+        raise ValueError("检测到多份旧补丁，请先核对备份")
+    prior = changes(root, old[0])
+    module = checked(root, lc.MODULE)
+    if module != code:
+        if not module or lc.sha(module) != "25bee302908c55530e9e82937e2500e23bb2b9cc6e2114b8cfefc27597913dca":
+            raise ValueError("旧道具补丁无法确认，未覆盖")
+        package = "4aeebacff7e00bf5b58488411e705830e37b1cac499466ac3c48df18ed444899"
+        prior["web/ui-12.html"] = [(a, b.replace("bi=1204", "bi=1203")) for a,b in prior["web/ui-12.html"]]
+    originals = {n:checked(root, lc.BACKUP + "/" + n) for n in prior}
+    if None in originals.values():
+        raise ValueError("旧补丁备份不完整，未覆盖")
+    patched, helper, _ = render(prior, originals, module, package)
+    if checked(root, lc.HELPER) != helper:
+        raise ValueError("旧补丁或备份已变化，未覆盖")
+    ops = {lc.MODULE:(module,None), lc.HELPER:(helper,None)}
+    for name, original in originals.items():
+        current = checked(root, name)
+        if current not in (original, patched[name]):
+            if not current or lc.sha(current) != RELEASE_612.get(name):
+                raise ValueError(f"{name} 已变化，无法自动迁移")
+            original = current
+        ops[name] = current, original
+        ops[lc.BACKUP + "/" + name] = originals[name], None
+    return ops
+
+
+def plan(root, code, package, restore=False):
+    if (root / "data/cloud-update/transaction.json").exists():
+        raise ValueError("请先完成主程序更新")
+    if (root / "better-items-backup-110").exists():
+        raise ValueError("请先卸载联合版并重启服务")
+    compile(code, lc.MODULE, "exec")
+    rules = changes(root)
+    previous = previous_patch(root, rules, code, package)
+    def content(name):
+        return previous[name][1] if name in previous else checked(root, name)
+    backups, originals, current_files = {}, {}, {}
+    for name in rules:
+        key = lc.BACKUP + "/" + name
+        saved = content(key)
+        current = current_files[name] = content(name)
+        if current is None:
+            raise ValueError(f"缺少 {name}，未覆盖")
+        originals[name] = current if saved is None else saved
+        backups[key] = saved, originals[name]
+    rendered, helper, hashes = render(rules, originals, code, package)
+    patches = {n:(current_files[n],v) for n,v in rendered.items()}
     modules = {}
     for name, expected in ((lc.MODULE, code), (lc.HELPER, helper)):
-        current = lc.content(root / name)
+        current = content(name)
         if current not in (None, expected):
             raise ValueError(f"{name} 已变化，请检查现有补丁和备份")
         modules[name] = current, None if restore else expected
@@ -310,6 +383,9 @@ def plan(root, code, package, restore=False):
             patches[name] = current, original
     # 所有原件先备份，再写依赖，最后写入口。任务中断后可按相同摘要继续。
     ops = (patches | modules) if restore else (backups | modules | patches)
+    # 合并为一次提交，失败时所有文件都回到本次操作之前的状态。
+    for name, (before, after) in previous.items():
+        ops[name] = before, ops[name][1] if name in ops else after
     return {k:v for k,v in ops.items() if v[0] != v[1]}, hashes
 
 

@@ -47,10 +47,10 @@ if __name__ == "__main__":
         (root/"app").mkdir()
         (root/"logs/app.pid").write_text(str(os.getppid()))
         (root/"config/plugin.json").write_text(json.dumps(dict(webui_port=server.server_port)))
-        for version in ("6.1.0", "6.1.1"):
+        for version in ("6.1.0", "6.1.1", "6.1.2"):
             sent.clear()
             (root/"app/main.py").write_text(f'VERSION = "{version}"')
-            server.core_version = "6.1.2"
+            server.core_version = "6.1.3"
             assert not request_pc_restart(root,"test") and not sent
             server.core_version = version
             assert not request_pc_restart(root,"other") and not sent
