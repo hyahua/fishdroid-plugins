@@ -101,6 +101,30 @@
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip"
     },
     {
+      "api_version": 4,
+      "id": "pond_fix630",
+      "name": "自动查鱼塘 · 6.3.0 修复补丁",
+      "version": "1.0.0",
+      "min_core_version": "6.3.0",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "scope": "account",
+      "mode": "enhance",
+      "events": [
+        "on_start"
+      ],
+      "permissions": [
+        "background_task"
+      ],
+      "install_patch": true,
+      "hot_reload": true,
+      "size": 12102,
+      "sha256": "5d057c556e2e3c953520c62ec81532152ab4df5f248d5e51e37488cd6e8b9148",
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip"
+    },
+    {
       "id": "poetry_offering",
       "name": "诗词献祭",
       "version": "1.1.0",

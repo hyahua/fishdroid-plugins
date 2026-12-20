@@ -1,0 +1,264 @@
+{
+  "app/casting.py": {
+    "before": "04402e22703002d2bfb726c8b2f77eab6c728712205da958092879feb1c58df6",
+    "after": "bb68c270231e451101e1a5fa451cc39373f7f8b5c636ae0b04e4e82e4eeaf6df",
+    "changes": [
+      [
+        401,
+        401,
+        "        target = self._state.get(\"pond_upgrade_group\")\n        if target:\n            host = getattr(self,\"plugins\",None)\n            if (target == self.group_b and host and getattr(host,\"pond_enabled\",lambda:False)()\n                    and host.inherited_b(self._current_uin())):\n                return True\n            self._state.pop(\"pond_upgrade_group\",None)\n"
+      ],
+      [
+        431,
+        431,
+        "            self._state.pop(\"pond_upgrade_group\",None)\n"
+      ]
+    ]
+  },
+  "app/loop.py": {
+    "before": "d3a25a66dc40edf5d6b18bdd1ff31f75ce210a0a5aec63a177ff59fbcf6efba5",
+    "after": "0357bf3eb8d24220a1c49eb0b4bdc0b1ee3985fbdde5cd31e1b9a248658cff74",
+    "changes": [
+      [
+        826,
+        826,
+        "        if host and hasattr(host,\"hold_cast\") and host.hold_cast(self._current_uin()):\n            return\n"
+      ],
+      [
+        827,
+        828,
+        "            if await self._maybe_upgrade_pond() or self._state.get(\"pond_upgrade_group\"):\n"
+      ],
+      [
+        867,
+        867,
+        "        if host and hasattr(host,\"hold_cast\") and host.hold_cast(self._current_uin()):\n            return\n"
+      ]
+    ]
+  },
+  "app/plugins_530.py": {
+    "before": "556885a2cb1f0fa679f23f8cb3fd78a56ba34815d3b76038618c9e8505f7a1e9",
+    "after": "441392e83f1e9ecf5b1156bfeb3206f66a049b5b4214f20f8edd0c163dd6bb15",
+    "changes": [
+      [
+        205,
+        205,
+        "    def pond_enabled(self):\n        name = \"auto_pond\"\n        return (self.started and name in self.subs.get(\"on_schedule\", ())\n                and self.entries[name].get(\"pond_bridge\")\n                and self.config[name][\"enabled\"]\n                and \"pond_time\" in self.config[name][\"settings\"])\n\n    def pond_time(self):\n        h, m = map(int, self.config[\"auto_pond\"][\"settings\"][\"pond_time\"].split(\":\"))\n        return max(5, h * 3600 + m * 60)\n\n    def pond_online(self, uid):\n        p = self.p\n        hub = p.hubs.get(uid)\n        return (hub and uid in getattr(hub, \"_connections\", {})\n                and p._acc_get_for(uid, \"enabled\", True)\n                and not p._acc_get_for(uid, \"dry_run\", False))\n\n    def pond_source(self):\n        row = self.config[\"auto_pond\"]\n        for uid in row[\"accounts\"]:\n            if self.active(\"auto_pond\",uid) and self.pond_online(uid):\n                bot = str(self.p._acc_get_for(uid,\"game_bot_qq\",\"\") or row[\"settings\"].get(\"bot\",\"\")).strip()\n                if re.fullmatch(r\"[1-9]\\d{4,11}\", bot):\n                    return uid, bot\n        return None\n\n    def pond_status(self, text):\n        if self.cards.get(\"auto_pond\") != text:\n            self.cards[\"auto_pond\"] = text\n            self.note(\"auto_pond\", text)\n            LOG.info(\"[自动查鱼塘] %s\", text.splitlines()[0][:100])\n\n    def pond_sent(self):\n        try:\n            return json.loads((self.data/\"auto_pond\"/\"pond-sent.json\").read_bytes())\n        except (OSError,ValueError):\n            return \"\"\n\n    def pond_due(self, day, sec):\n        return self.pond_done != day and self.pond_time() <= sec < 85500\n\n    def pond_start(self, manual=False):\n        name = \"auto_pond\"\n        if not self.pond_enabled():\n            if manual:\n                raise ValueError(\"请先启用自动查鱼塘\")\n            return\n        day, sec = v4.switch_clock()\n        task = self.runners.get(name)\n        if task and not task.done():\n            if manual:\n                raise ValueError(\"正在收竿或查询，请勿重复操作\")\n            return\n        if manual:\n            require(sec < 85500, \"已进入午夜收竿期，将按设定时间查询\")\n            require(self.pond_source(), \"请检查在线账号、运行开关、干跑模式和钓鱼机器人 QQ\")\n        elif not self.pond_due(day,sec) or time.monotonic() < self.pond_retry:\n            return\n        elif self.pond_sent() == day:\n            self.pond_done = day\n            self.pond_status(\"上次查询中断，保留原群，避免重复群发。可主动查鱼塘\")\n            return\n        self.pond_running = True\n        self.pond_status(\"正在等待收竿\" if manual else \"定时查询到点，正在等待收竿\")\n        self.runners[name] = asyncio.create_task(self.pond_run(self.generation,manual,day))\n\n    async def pond_run(self, generation, manual, planned):\n        name, p = \"auto_pond\", self.p\n        try:\n            while self.live(name,generation):\n                now_day, now_sec = v4.switch_clock()\n                if now_day != planned or now_sec >= 85500:\n                    self.pond_status(\"进入跨日收竿期，本次不再发送\")\n                    return\n                source = self.pond_source()\n                if not source:\n                    self.pond_status(\"等待查询账号上线，请检查启用状态、干跑和机器人 QQ\")\n                elif self.switch_idle(source[0]):\n                    break\n                await asyncio.sleep(1)\n            else:\n                return\n            async with self.job_slots:\n                day, sec = v4.switch_clock()\n                if (day != planned or not self.live(name,generation) or self.pond_source()!=source\n                        or not self.switch_idle(source[0]) or sec>=85500\n                        or (not manual and not self.pond_due(day,sec))):\n                    self.pond_status(\"时间或账号状态已变，取消本次查询\")\n                    return\n                uid, bot = source\n                row = self.config[name]\n                home = (self.data/name/\"files\").resolve()\n                job = dict(day=day, host_ready=True, previous=str(p._get(\"group_b\",\"\")),\n                           manual=manual, not_before=0 if manual else time.time()-sec+self.pond_time())\n                msg = dict(path=str(self.path(row)), sha256=row[\"sha256\"], storage=str(home),\n                           uid=uid, event=\"pond_query\", job=job, data={}, time=time.time(),\n                           settings=dict(bot=bot, extra_groups=row[\"settings\"].get(\"extra_groups\",\"\")),\n                           platform=self.platform, limits=self.entries[name].get(\"limits\",{}))\n                self.pond_status(\"正在刷新群列表、查询鱼塘并识别回图\")\n                answer = await self.child(home,msg,None)\n            if not self.live(name,generation):\n                return\n            if answer.get(\"retry\"):\n                self.pond_retry = time.monotonic()+15\n                self.pond_status(answer[\"panel\"] + (\"，稍后自动重试\" if not manual else \"，未发查询\"))\n                return\n            if \"error\" in answer:\n                raise RuntimeError(answer[\"error\"])\n            result = answer[\"result\"]\n            if not manual:\n                save(self.data/name/\"pond-day.json\", encode(day))\n                self.pond_done = day\n            note = self.commit_switch(name,msg,answer)\n            self.pond_running = False\n            self.pond_status(note + \"\\n\" + answer[\"panel\"])\n            sent = await self.pond_notify(result,note,generation)\n            self.pond_status(note + \"\\n\" + answer[\"panel\"] + \"\\n\" + sent)\n        except Exception as exc:\n            if not manual and self.pond_sent() == planned:\n                self.pond_done = planned\n            LOG.exception(\"[自动查鱼塘] 执行失败\")\n            self.pond_retry = time.monotonic()+60\n            self.pond_status(\"处理失败：\" + type(exc).__name__ + \"，请检查日志\")\n        finally:\n            self.pond_running = False\n\n    async def pond_notify(self, result, note, generation):\n        p = self.p\n        users = self.config[\"auto_pond\"][\"accounts\"]\n        admins = set(p._global_admin_ids())\n        for u in p._all_uins():\n            admins.update(p._admin_qq_for(u))\n        sender = next((u for u in users if u not in admins and self.pond_online(u)\n                       and self.active(\"auto_pond\",u) and (p._global_admin_ids() or p._admin_qq_for(u))),None)\n        if not sender:\n            return \"无可用的非管理员发信账号或未配置管理员，跳过私信\"\n        scores = result[\"scores\"]\n        lines = [\"鱼塘金币排行 · \" + result[\"day\"], note]\n        for i,g in enumerate(sorted(scores,key=lambda g:(-scores[g][1],int(g))),1):\n            lines.append(f\"{i}. {scores[g][0]}  {result['effects'][g]}  QQ群 {g}\")\n        if not scores:\n            lines.append(\"未识别到天气和效果\")\n        sent = 0\n        for dest in sorted(p._global_admin_ids() | p._admin_qq_for(sender)):\n            if not self.live(\"auto_pond\",generation) or not self.pond_online(sender):\n                break\n            if not dest.isdigit() or dest == sender:\n                continue\n            try:\n                content = [dict(type=\"text\",data=dict(text=\"\\n\".join(lines)))]\n                if await asyncio.wait_for(p.hubs[sender].send_private_msg(dest,content,self_id=sender),10):\n                    sent += 1\n            except Exception:\n                LOG.warning(\"[自动查鱼塘] 排行私信发送失败\")\n        return f\"已向 {sent} 位管理员私信排行\" if sent else \"排行私信未送达\"\n\n"
+      ],
+      [
+        225,
+        225,
+        "        if self.pond_enabled():\n            return self.inherited_b(uid) and (self.pond_running or sec >= 85500\n                    or (self.pond_done != day and (sec >= self.pond_time() or self.config[\"auto_pond\"][\"settings\"].get(\"pond_from\") != day)))\n"
+      ],
+      [
+        266,
+        267,
+        "        native = msg.get(\"event\") == \"pond_query\"\n        valid = (self.pond_enabled() and self.active(name,uid) and self.pond_online(uid)\n                 if native else self.switch_owner() == (name,uid) and sec < 900)\n        if (not valid or not job.get(\"host_ready\")\n"
+      ],
+      [
+        282,
+        282,
+        "            if native and a in p._accounts:\n                state = p._accounts[a]\n                state.pop(\"pond_upgrade_date\",None)\n                state.pop(\"pond_upgrade_pending\",None)\n                if job[\"manual\"] and p._acc_get_for(a,\"enabled\",True) and not p._acc_get_for(a,\"dry_run\",False):\n                    state[\"pond_upgrade_group\"] = selected\n"
+      ],
+      [
+        293,
+        293,
+        "        if native:\n            p._save_state(force=True)\n"
+      ],
+      [
+        294,
+        295,
+        "        return f\"群 B 已切换至 {selected}，继承账号 {len(accounts)} 个\"\n"
+      ],
+      [
+        429,
+        429,
+        "        self.pond_start()\n"
+      ],
+      [
+        430,
+        430,
+        "            if n==\"auto_pond\" and self.pond_enabled():\n                continue\n"
+      ],
+      [
+        791,
+        791,
+        "POND_SHA = \"33e506b56180eef01da2488b5be2e283e489e85a4a78eda80c0eb7da4e13693b\"\n\n\ndef pond_query(task, msg):\n    \"\"\"Use the reviewed package's OneBot and image matching in the isolated job.\"\"\"\n    uid, cfg, job = msg[\"uid\"], msg[\"settings\"], msg[\"job\"]\n    day, bot = job[\"day\"], cfg[\"bot\"]\n    call = task[\"client\"](task[\"account_port\"](msg))\n    finish = time.monotonic() + 108\n    try:\n        if str(call(\"get_login_info\")[\"user_id\"]) != uid:\n            return dict(retry=True, panel=\"查询账号未就绪\")\n        groups, note = task[\"refresh_groups\"](call, uid, bot, msg[\"storage\"], finish-40,\n                                               cfg.get(\"extra_groups\", \"\"))\n    except Exception as exc:\n        return dict(retry=True, panel=\"等待本机锚同步群列表 \" + type(exc).__name__)\n    if not groups:\n        return dict(retry=True, panel=note)\n    folder = Path(msg[\"storage\"]) / \"reports\"\n    folder.mkdir(parents=True, exist_ok=True)\n    mobile = msg[\"platform\"] == \"android\"\n    # A separate process has its own clock. Recheck before sending the first command.\n    if time.time() < job[\"not_before\"]:\n        return dict(retry=True, panel=\"等待北京时间到达查询时间\")\n    # Persist before the first possible send so a killed worker cannot broadcast twice.\n    if not job[\"manual\"]:\n        save(Path(msg[\"storage\"]).parent/\"pond-sent.json\", encode(day))\n    rows = task[\"query\"](call, uid, bot, groups, 12, folder, day, finish-(28 if mobile else 20))\n    scores, effects = {}, {}\n    saved = [g for g, status in rows.items() if status.startswith(\"已保存\")]\n    for key in (\"OPENBLAS_NUM_THREADS\",\"OMP_NUM_THREADS\",\"MKL_NUM_THREADS\",\"NUMEXPR_NUM_THREADS\"):\n        os.environ[key] = \"1\"\n    if saved:\n        from PIL import Image\n        from rapidocr_onnxruntime import RapidOCR\n        import numpy as np\n        engine = RapidOCR(use_cls=False, intra_op_num_threads=1 if mobile else 2,\n                          inter_op_num_threads=1, rec_batch_num=1 if mobile else 4)\n        for group in saved:\n            if time.monotonic() >= finish+4:\n                break\n            try:\n                with Image.open(folder / f\"pond_{day}_{group}.png\") as im:\n                    im = im.convert(\"RGB\").resize((1200, round(1200*im.height/im.width)))\n                    area = im.crop((38,310,410,im.height-130))\n                    lines = engine(np.array(area)[:,:,::-1].copy())[0] or []\n                text = \"\".join(x[1] for x in lines if x[2] >= .7)\n                text = re.sub(r\"\\s+\", \"\", text).replace(\"％\",\"%\").replace(\"＋\",\"+\")\n                weather, gold = task[\"parse_effect\"](text)\n                effect = text.partition(\"效果\")[2].lstrip(\":：\")\n                effect = re.split(r\"贡献|排名|鱼塘消耗\", effect)[0][:70]\n                loss = re.search(r\"金币(?:降低|减少|下降)?[-−]?(\\d+)%\",effect)\n                if not gold and loss and re.search(r\"金币(?:降低|减少|下降|[-−])\",effect):\n                    gold = -int(loss[1])\n                if weather != \"未知\" or effect:\n                    scores[group] = [weather, gold]\n                    effects[group] = effect or (f\"金币提升+{gold}%\" if gold else \"效果未识别\")\n            except Exception:\n                continue\n    return dict(panel=f\"{note}\\n鱼塘图 {len(saved)}/{len(rows)}，识别 {len(scores)}\",\n                result=dict(day=day, scores=scores, effects=effects))\n\n\n"
+      ],
+      [
+        837,
+        838,
+        "            task = runpy.run_path(str(Path(tmp)/\"task.py\"))\n            if msg[\"event\"] == \"pond_query\" and msg[\"sha256\"] == POND_SHA:\n                result = pond_query(task,msg)\n            else:\n                result = task[\"run\"](msg)\n"
+      ],
+      [
+        1047,
+        1047,
+        "        self.pond_running = False\n"
+      ],
+      [
+        1061,
+        1061,
+        "        if m.get(\"pond_bridge\") and self.pond_enabled():\n            return True\n"
+      ],
+      [
+        1319,
+        1319,
+        "        self.pond_running = False\n        self.pond_retry = 0\n        try:\n            self.pond_done = json.loads((self.data/\"auto_pond\"/\"pond-day.json\").read_bytes())\n        except (ValueError,OSError):\n            self.pond_done = \"\"\n"
+      ],
+      [
+        1361,
+        1362,
+        "        m[\"pond_bridge\"] = m[\"signed\"] and m[\"sha256\"]==POND_SHA\n"
+      ],
+      [
+        1368,
+        1368,
+        "            m[\"schema\"][\"pond_from\"]=dict(type=\"string\",scope=\"global\",default=\"\")\n            m[\"schema\"][\"pond_time\"]=dict(type=\"string\",scope=\"global\",default=\"00:00\",label=\"查鱼塘时间\")\n"
+      ],
+      [
+        1416,
+        1416,
+        "                if m.get(\"pond_bridge\") and k==\"pond_time\":\n                    require(re.fullmatch(r\"(?:[01][0-9]|2[0-3]):[0-5][0-9]\",v),\"请输入北京时间 HH:MM\")\n                    require(v < \"23:45\",\"23:45 起等待次日刷新，请选择 00:00 至 23:44\")\n"
+      ],
+      [
+        1825,
+        1825,
+        "        if action in (\"pond_save\",\"pond_manual\"):\n            require(name==\"auto_pond\" and self.entries.get(name,{}).get(\"pond_bridge\"), \"需要原始签名版自动查鱼塘\")\n            row = self.config[name]\n            require(body.get(\"confirm\")==row[\"sha256\"], \"请重新确认插件\")\n            if action==\"pond_manual\":\n                self.pond_start(manual=True)\n                return self.view()\n            enabled = body[\"enabled\"]\n            require(type(enabled) is bool)\n            accounts = list(dict.fromkeys(u for u in row[\"accounts\"]+list(self.p._all_uins()) if u in self.p._all_uins()))\n            settings = dict(pond_time=body[\"time\"],enabled_all=enabled,auto_switch=enabled,\n                            pond_from=row[\"settings\"].get(\"pond_from\",\"\") if row[\"enabled\"] else v4.switch_clock()[0],\n                            extra_groups=row[\"settings\"].get(\"extra_groups\",\"\"),bot=row[\"settings\"].get(\"bot\",\"\"))\n            if enabled:\n                require(any(re.fullmatch(r\"[1-9]\\d{4,11}\",str(self.p._acc_get_for(u,\"game_bot_qq\",\"\") or settings[\"bot\"]).strip())\n                            for u in accounts),\"请先在主程序配置钓鱼机器人 QQ\")\n                require(not self.pond_running,\"查询中，请完成后再调整时间\")\n            body = dict(body,config=dict(enabled=enabled,mode=\"enhance\",accounts=accounts,settings=settings,overrides={},groups={}))\n            action = \"save\"\n            self.pond_retry = 0\n"
+      ],
+      [
+        2027,
+        2027,
+        "                if self.entries[n].get(\"pond_bridge\") and self.pond_enabled():\n                    self.pond_start(manual=True)\n                    return web.json_response(self.view())\n"
+      ]
+    ]
+  },
+  "app/plugins_6_3_0.py": {
+    "before": "2ace432f350b72576b880904d80fd803f5e496d34ba33bc159ca170914576f95",
+    "after": "fed77a184a9a03b7ade7d21d115b731d0c11da16d172af6c0384bf2a2f8131da",
+    "changes": [
+      [
+        205,
+        205,
+        "    def pond_enabled(self):\n        name = \"auto_pond\"\n        return (self.started and name in self.subs.get(\"on_schedule\", ())\n                and self.entries[name].get(\"pond_bridge\")\n                and self.config[name][\"enabled\"]\n                and \"pond_time\" in self.config[name][\"settings\"])\n\n    def pond_time(self):\n        h, m = map(int, self.config[\"auto_pond\"][\"settings\"][\"pond_time\"].split(\":\"))\n        return max(5, h * 3600 + m * 60)\n\n    def pond_online(self, uid):\n        p = self.p\n        hub = p.hubs.get(uid)\n        return (hub and uid in getattr(hub, \"_connections\", {})\n                and p._acc_get_for(uid, \"enabled\", True)\n                and not p._acc_get_for(uid, \"dry_run\", False))\n\n    def pond_source(self):\n        row = self.config[\"auto_pond\"]\n        for uid in row[\"accounts\"]:\n            if self.active(\"auto_pond\",uid) and self.pond_online(uid):\n                bot = str(self.p._acc_get_for(uid,\"game_bot_qq\",\"\") or row[\"settings\"].get(\"bot\",\"\")).strip()\n                if re.fullmatch(r\"[1-9]\\d{4,11}\", bot):\n                    return uid, bot\n        return None\n\n    def pond_status(self, text):\n        if self.cards.get(\"auto_pond\") != text:\n            self.cards[\"auto_pond\"] = text\n            self.note(\"auto_pond\", text)\n            LOG.info(\"[自动查鱼塘] %s\", text.splitlines()[0][:100])\n\n    def pond_sent(self):\n        try:\n            return json.loads((self.data/\"auto_pond\"/\"pond-sent.json\").read_bytes())\n        except (OSError,ValueError):\n            return \"\"\n\n    def pond_due(self, day, sec):\n        return self.pond_done != day and self.pond_time() <= sec < 85500\n\n    def pond_start(self, manual=False):\n        name = \"auto_pond\"\n        if not self.pond_enabled():\n            if manual:\n                raise ValueError(\"请先启用自动查鱼塘\")\n            return\n        day, sec = v4.switch_clock()\n        task = self.runners.get(name)\n        if task and not task.done():\n            if manual:\n                raise ValueError(\"正在收竿或查询，请勿重复操作\")\n            return\n        if manual:\n            require(sec < 85500, \"已进入午夜收竿期，将按设定时间查询\")\n            require(self.pond_source(), \"请检查在线账号、运行开关、干跑模式和钓鱼机器人 QQ\")\n        elif not self.pond_due(day,sec) or time.monotonic() < self.pond_retry:\n            return\n        elif self.pond_sent() == day:\n            self.pond_done = day\n            self.pond_status(\"上次查询中断，保留原群，避免重复群发。可主动查鱼塘\")\n            return\n        self.pond_running = True\n        self.pond_status(\"正在等待收竿\" if manual else \"定时查询到点，正在等待收竿\")\n        self.runners[name] = asyncio.create_task(self.pond_run(self.generation,manual,day))\n\n    async def pond_run(self, generation, manual, planned):\n        name, p = \"auto_pond\", self.p\n        try:\n            while self.live(name,generation):\n                now_day, now_sec = v4.switch_clock()\n                if now_day != planned or now_sec >= 85500:\n                    self.pond_status(\"进入跨日收竿期，本次不再发送\")\n                    return\n                source = self.pond_source()\n                if not source:\n                    self.pond_status(\"等待查询账号上线，请检查启用状态、干跑和机器人 QQ\")\n                elif self.switch_idle(source[0]):\n                    break\n                await asyncio.sleep(1)\n            else:\n                return\n            async with self.job_slots:\n                day, sec = v4.switch_clock()\n                if (day != planned or not self.live(name,generation) or self.pond_source()!=source\n                        or not self.switch_idle(source[0]) or sec>=85500\n                        or (not manual and not self.pond_due(day,sec))):\n                    self.pond_status(\"时间或账号状态已变，取消本次查询\")\n                    return\n                uid, bot = source\n                row = self.config[name]\n                home = (self.data/name/\"files\").resolve()\n                job = dict(day=day, host_ready=True, previous=str(p._get(\"group_b\",\"\")),\n                           manual=manual, not_before=0 if manual else time.time()-sec+self.pond_time())\n                msg = dict(path=str(self.path(row)), sha256=row[\"sha256\"], storage=str(home),\n                           uid=uid, event=\"pond_query\", job=job, data={}, time=time.time(),\n                           settings=dict(bot=bot, extra_groups=row[\"settings\"].get(\"extra_groups\",\"\")),\n                           platform=self.platform, limits=self.entries[name].get(\"limits\",{}))\n                self.pond_status(\"正在刷新群列表、查询鱼塘并识别回图\")\n                answer = await self.child(home,msg,None)\n            if not self.live(name,generation):\n                return\n            if answer.get(\"retry\"):\n                self.pond_retry = time.monotonic()+15\n                self.pond_status(answer[\"panel\"] + (\"，稍后自动重试\" if not manual else \"，未发查询\"))\n                return\n            if \"error\" in answer:\n                raise RuntimeError(answer[\"error\"])\n            result = answer[\"result\"]\n            if not manual:\n                save(self.data/name/\"pond-day.json\", encode(day))\n                self.pond_done = day\n            note = self.commit_switch(name,msg,answer)\n            self.pond_running = False\n            self.pond_status(note + \"\\n\" + answer[\"panel\"])\n            sent = await self.pond_notify(result,note,generation)\n            self.pond_status(note + \"\\n\" + answer[\"panel\"] + \"\\n\" + sent)\n        except Exception as exc:\n            if not manual and self.pond_sent() == planned:\n                self.pond_done = planned\n            LOG.exception(\"[自动查鱼塘] 执行失败\")\n            self.pond_retry = time.monotonic()+60\n            self.pond_status(\"处理失败：\" + type(exc).__name__ + \"，请检查日志\")\n        finally:\n            self.pond_running = False\n\n    async def pond_notify(self, result, note, generation):\n        p = self.p\n        users = self.config[\"auto_pond\"][\"accounts\"]\n        admins = set(p._global_admin_ids())\n        for u in p._all_uins():\n            admins.update(p._admin_qq_for(u))\n        sender = next((u for u in users if u not in admins and self.pond_online(u)\n                       and self.active(\"auto_pond\",u) and (p._global_admin_ids() or p._admin_qq_for(u))),None)\n        if not sender:\n            return \"无可用的非管理员发信账号或未配置管理员，跳过私信\"\n        scores = result[\"scores\"]\n        lines = [\"鱼塘金币排行 · \" + result[\"day\"], note]\n        for i,g in enumerate(sorted(scores,key=lambda g:(-scores[g][1],int(g))),1):\n            lines.append(f\"{i}. {scores[g][0]}  {result['effects'][g]}  QQ群 {g}\")\n        if not scores:\n            lines.append(\"未识别到天气和效果\")\n        sent = 0\n        for dest in sorted(p._global_admin_ids() | p._admin_qq_for(sender)):\n            if not self.live(\"auto_pond\",generation) or not self.pond_online(sender):\n                break\n            if not dest.isdigit() or dest == sender:\n                continue\n            try:\n                content = [dict(type=\"text\",data=dict(text=\"\\n\".join(lines)))]\n                if await asyncio.wait_for(p.hubs[sender].send_private_msg(dest,content,self_id=sender),10):\n                    sent += 1\n            except Exception:\n                LOG.warning(\"[自动查鱼塘] 排行私信发送失败\")\n        return f\"已向 {sent} 位管理员私信排行\" if sent else \"排行私信未送达\"\n\n"
+      ],
+      [
+        225,
+        225,
+        "        if self.pond_enabled():\n            return self.inherited_b(uid) and (self.pond_running or sec >= 85500\n                    or (self.pond_done != day and (sec >= self.pond_time() or self.config[\"auto_pond\"][\"settings\"].get(\"pond_from\") != day)))\n"
+      ],
+      [
+        266,
+        267,
+        "        native = msg.get(\"event\") == \"pond_query\"\n        valid = (self.pond_enabled() and self.active(name,uid) and self.pond_online(uid)\n                 if native else self.switch_owner() == (name,uid) and sec < 900)\n        if (not valid or not job.get(\"host_ready\")\n"
+      ],
+      [
+        282,
+        282,
+        "            if native and a in p._accounts:\n                state = p._accounts[a]\n                state.pop(\"pond_upgrade_date\",None)\n                state.pop(\"pond_upgrade_pending\",None)\n                if job[\"manual\"] and p._acc_get_for(a,\"enabled\",True) and not p._acc_get_for(a,\"dry_run\",False):\n                    state[\"pond_upgrade_group\"] = selected\n"
+      ],
+      [
+        293,
+        293,
+        "        if native:\n            p._save_state(force=True)\n"
+      ],
+      [
+        294,
+        295,
+        "        return f\"群 B 已切换至 {selected}，继承账号 {len(accounts)} 个\"\n"
+      ],
+      [
+        429,
+        429,
+        "        self.pond_start()\n"
+      ],
+      [
+        430,
+        430,
+        "            if n==\"auto_pond\" and self.pond_enabled():\n                continue\n"
+      ],
+      [
+        791,
+        791,
+        "POND_SHA = \"33e506b56180eef01da2488b5be2e283e489e85a4a78eda80c0eb7da4e13693b\"\n\n\ndef pond_query(task, msg):\n    \"\"\"Use the reviewed package's OneBot and image matching in the isolated job.\"\"\"\n    uid, cfg, job = msg[\"uid\"], msg[\"settings\"], msg[\"job\"]\n    day, bot = job[\"day\"], cfg[\"bot\"]\n    call = task[\"client\"](task[\"account_port\"](msg))\n    finish = time.monotonic() + 108\n    try:\n        if str(call(\"get_login_info\")[\"user_id\"]) != uid:\n            return dict(retry=True, panel=\"查询账号未就绪\")\n        groups, note = task[\"refresh_groups\"](call, uid, bot, msg[\"storage\"], finish-40,\n                                               cfg.get(\"extra_groups\", \"\"))\n    except Exception as exc:\n        return dict(retry=True, panel=\"等待本机锚同步群列表 \" + type(exc).__name__)\n    if not groups:\n        return dict(retry=True, panel=note)\n    folder = Path(msg[\"storage\"]) / \"reports\"\n    folder.mkdir(parents=True, exist_ok=True)\n    mobile = msg[\"platform\"] == \"android\"\n    # A separate process has its own clock. Recheck before sending the first command.\n    if time.time() < job[\"not_before\"]:\n        return dict(retry=True, panel=\"等待北京时间到达查询时间\")\n    # Persist before the first possible send so a killed worker cannot broadcast twice.\n    if not job[\"manual\"]:\n        save(Path(msg[\"storage\"]).parent/\"pond-sent.json\", encode(day))\n    rows = task[\"query\"](call, uid, bot, groups, 12, folder, day, finish-(28 if mobile else 20))\n    scores, effects = {}, {}\n    saved = [g for g, status in rows.items() if status.startswith(\"已保存\")]\n    for key in (\"OPENBLAS_NUM_THREADS\",\"OMP_NUM_THREADS\",\"MKL_NUM_THREADS\",\"NUMEXPR_NUM_THREADS\"):\n        os.environ[key] = \"1\"\n    if saved:\n        from PIL import Image\n        from rapidocr_onnxruntime import RapidOCR\n        import numpy as np\n        engine = RapidOCR(use_cls=False, intra_op_num_threads=1 if mobile else 2,\n                          inter_op_num_threads=1, rec_batch_num=1 if mobile else 4)\n        for group in saved:\n            if time.monotonic() >= finish+4:\n                break\n            try:\n                with Image.open(folder / f\"pond_{day}_{group}.png\") as im:\n                    im = im.convert(\"RGB\").resize((1200, round(1200*im.height/im.width)))\n                    area = im.crop((38,310,410,im.height-130))\n                    lines = engine(np.array(area)[:,:,::-1].copy())[0] or []\n                text = \"\".join(x[1] for x in lines if x[2] >= .7)\n                text = re.sub(r\"\\s+\", \"\", text).replace(\"％\",\"%\").replace(\"＋\",\"+\")\n                weather, gold = task[\"parse_effect\"](text)\n                effect = text.partition(\"效果\")[2].lstrip(\":：\")\n                effect = re.split(r\"贡献|排名|鱼塘消耗\", effect)[0][:70]\n                loss = re.search(r\"金币(?:降低|减少|下降)?[-−]?(\\d+)%\",effect)\n                if not gold and loss and re.search(r\"金币(?:降低|减少|下降|[-−])\",effect):\n                    gold = -int(loss[1])\n                if weather != \"未知\" or effect:\n                    scores[group] = [weather, gold]\n                    effects[group] = effect or (f\"金币提升+{gold}%\" if gold else \"效果未识别\")\n            except Exception:\n                continue\n    return dict(panel=f\"{note}\\n鱼塘图 {len(saved)}/{len(rows)}，识别 {len(scores)}\",\n                result=dict(day=day, scores=scores, effects=effects))\n\n\n"
+      ],
+      [
+        837,
+        838,
+        "            task = runpy.run_path(str(Path(tmp)/\"task.py\"))\n            if msg[\"event\"] == \"pond_query\" and msg[\"sha256\"] == POND_SHA:\n                result = pond_query(task,msg)\n            else:\n                result = task[\"run\"](msg)\n"
+      ],
+      [
+        1047,
+        1047,
+        "        self.pond_running = False\n"
+      ],
+      [
+        1061,
+        1061,
+        "        if m.get(\"pond_bridge\") and self.pond_enabled():\n            return True\n"
+      ],
+      [
+        1319,
+        1319,
+        "        self.pond_running = False\n        self.pond_retry = 0\n        try:\n            self.pond_done = json.loads((self.data/\"auto_pond\"/\"pond-day.json\").read_bytes())\n        except (ValueError,OSError):\n            self.pond_done = \"\"\n"
+      ],
+      [
+        1361,
+        1362,
+        "        m[\"pond_bridge\"] = m[\"signed\"] and m[\"sha256\"]==POND_SHA\n"
+      ],
+      [
+        1368,
+        1368,
+        "            m[\"schema\"][\"pond_from\"]=dict(type=\"string\",scope=\"global\",default=\"\")\n            m[\"schema\"][\"pond_time\"]=dict(type=\"string\",scope=\"global\",default=\"00:00\",label=\"查鱼塘时间\")\n"
+      ],
+      [
+        1416,
+        1416,
+        "                if m.get(\"pond_bridge\") and k==\"pond_time\":\n                    require(re.fullmatch(r\"(?:[01][0-9]|2[0-3]):[0-5][0-9]\",v),\"请输入北京时间 HH:MM\")\n                    require(v < \"23:45\",\"23:45 起等待次日刷新，请选择 00:00 至 23:44\")\n"
+      ],
+      [
+        1825,
+        1825,
+        "        if action in (\"pond_save\",\"pond_manual\"):\n            require(name==\"auto_pond\" and self.entries.get(name,{}).get(\"pond_bridge\"), \"需要原始签名版自动查鱼塘\")\n            row = self.config[name]\n            require(body.get(\"confirm\")==row[\"sha256\"], \"请重新确认插件\")\n            if action==\"pond_manual\":\n                self.pond_start(manual=True)\n                return self.view()\n            enabled = body[\"enabled\"]\n            require(type(enabled) is bool)\n            accounts = list(dict.fromkeys(u for u in row[\"accounts\"]+list(self.p._all_uins()) if u in self.p._all_uins()))\n            settings = dict(pond_time=body[\"time\"],enabled_all=enabled,auto_switch=enabled,\n                            pond_from=row[\"settings\"].get(\"pond_from\",\"\") if row[\"enabled\"] else v4.switch_clock()[0],\n                            extra_groups=row[\"settings\"].get(\"extra_groups\",\"\"),bot=row[\"settings\"].get(\"bot\",\"\"))\n            if enabled:\n                require(any(re.fullmatch(r\"[1-9]\\d{4,11}\",str(self.p._acc_get_for(u,\"game_bot_qq\",\"\") or settings[\"bot\"]).strip())\n                            for u in accounts),\"请先在主程序配置钓鱼机器人 QQ\")\n                require(not self.pond_running,\"查询中，请完成后再调整时间\")\n            body = dict(body,config=dict(enabled=enabled,mode=\"enhance\",accounts=accounts,settings=settings,overrides={},groups={}))\n            action = \"save\"\n            self.pond_retry = 0\n"
+      ],
+      [
+        2027,
+        2027,
+        "                if self.entries[n].get(\"pond_bridge\") and self.pond_enabled():\n                    self.pond_start(manual=True)\n                    return web.json_response(self.view())\n"
+      ]
+    ]
+  },
+  "app/runtime_524.py": {
+    "before": "5e72438d8dd65ea05c0d6bf87b2fce63316e8760827c5709c1b79946261aa8d7",
+    "after": "d31aa052d7c2bc4f8ee720677c88f684a862b8f99fe661c007e3a7741ddf798f",
+    "changes": [
+      [
+        405,
+        405,
+        "            host = getattr(self,\"plugins\",None)\n            if (reason in (\"cast.auto.cast\",\"pond\") and host and hasattr(host,\"hold_cast\")\n                    and (str(group_id) != str(self.group_b) or host.hold_cast(uid))):\n                return False\n"
+      ]
+    ]
+  },
+  "app/runtime_6_3_0.py": {
+    "before": "5e72438d8dd65ea05c0d6bf87b2fce63316e8760827c5709c1b79946261aa8d7",
+    "after": "d31aa052d7c2bc4f8ee720677c88f684a862b8f99fe661c007e3a7741ddf798f",
+    "changes": [
+      [
+        405,
+        405,
+        "            host = getattr(self,\"plugins\",None)\n            if (reason in (\"cast.auto.cast\",\"pond\") and host and hasattr(host,\"hold_cast\")\n                    and (str(group_id) != str(self.group_b) or host.hold_cast(uid))):\n                return False\n"
+      ]
+    ]
+  },
+  "web/assets/update-check.js": {
+    "before": "43cdcb70cac7556012718da292bb71ba778e5ccfbeae9b507664e8b57376f717",
+    "after": "f6e24d5b58478de8f6f980384305497f972a6e3f0291ff3392d83fc08fc475a2",
+    "changes": [
+      [
+        1385,
+        1385,
+        "      if(m.pond_bridge && m.schema.pond_time){\n        const ready=config.settings.pond_time!==undefined;\n        title.textContent=m.name+\" · \"+(active&&ready?\"已启用\":active?\"待确认新设置\":\"已停用\");\n        const line=row(card), label=el(line,\"label\");\n        const toggle=el(label,\"input\");toggle.type=\"checkbox\";toggle.checked=!!config.enabled;\n        label.append(\" 启用自动查鱼塘\");\n        const clockLabel=el(line,\"label\",\"查询时间（北京时间） \");\n        const clock=el(clockLabel,\"input\");clock.type=\"time\";clock.value=config.settings.pond_time||\"00:00\";\n        const status=el(card,\"p\",panel||\"\");status.style.whiteSpace=\"pre-wrap\";\n        el(card,\"small\",\"23:45 起继承全局 B 群的账号收竿后暂停，查完后恢复。默认零点过 5 秒查询。主动查询换群后会按各账号的升塘金额重新升级。\");\n        const request={id,confirm:m.sha256};\n        let saved=clock.value, enabled=toggle.checked, confirmed=ready;\n        const run=el(row(card),\"button\",\"主动查鱼塘\",\"primary\");run.type=\"button\";\n        run.onclick=async()=>{\n          run.disabled=true;\n          try{\n          const data=await api({...request,action:\"pond_manual\"});\n          show(data);\n          }catch(e){alert(e.message);run.disabled=false}\n        };\n        run.disabled=!enabled||!ready||busy;\n        function show(data){\n          const item=data.plugins.find(x=>x.manifest.id===id);\n          if(!item||!card.isConnected)return;\n          status.textContent=item.panel||(item.busy?\"正在等待收竿\":\"已保存\");\n          run.disabled=!item.active||item.busy;\n          if(item.busy)setTimeout(async()=>{if(card.isConnected&&dlg.open)try{show(await api())}catch(e){status.textContent=e.message}},2500);\n        }\n        async function save(){\n          toggle.disabled=clock.disabled=run.disabled=true;\n          try{\n            if(!clock.value)throw Error(\"请选择查询时间\");\n            if(toggle.checked&&(!confirmed||!enabled)&&!confirm(\"允许从本机已配置的在线账号中选一个，向所有含钓鱼机器人的群发送「查看鱼塘」，修改全局 B 群，并由非管理员账号私信管理员排行？主动查询换群会按账号升塘金额执行升级，即使日常升塘关闭。\"))return;\n            const next=await api({...request,action:\"pond_save\",enabled:toggle.checked,time:clock.value});\n            saved=clock.value;enabled=toggle.checked;confirmed=true;\n            title.textContent=m.name+\" · \"+(enabled?\"已启用\":\"已停用\");\n            show(next);\n          }catch(e){alert(e.message)}\n          finally{\n            toggle.checked=enabled;clock.value=saved;\n            toggle.disabled=clock.disabled=false;run.disabled=!enabled||!confirmed;\n          }\n        }\n        toggle.onchange=clock.onchange=save;\n        if(!ready&&enabled)status.textContent=\"旧版设置仍在运行，请关闭后重新启用以确认新设置。\";\n        if(busy)show(data);\n        return;\n      }\n"
+      ]
+    ]
+  }
+}
