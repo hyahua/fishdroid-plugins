@@ -104,7 +104,7 @@
       "api_version": 4,
       "id": "pond_fix630",
       "name": "自动查鱼塘 · 6.3.0 修复补丁",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "min_core_version": "6.3.0",
       "platforms": [
         "windows",
@@ -120,8 +120,8 @@
       ],
       "install_patch": true,
       "hot_reload": true,
-      "size": 12102,
-      "sha256": "5d057c556e2e3c953520c62ec81532152ab4df5f248d5e51e37488cd6e8b9148",
+      "size": 18836,
+      "sha256": "7a2238d313c1d660406f477aada68cb997f339512c941238315ebf59b407e8bd",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip"
     },
     {

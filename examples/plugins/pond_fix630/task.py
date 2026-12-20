@@ -41,6 +41,9 @@ def install(root, resources):
         old = path.read_bytes()
         if digest(old) == rule["after"]:
             continue
+        upgrading = digest(old) == rule.get("upgrade", {}).get("before")
+        if upgrading:
+            rule = rule["upgrade"]
         if digest(old) != rule["before"]:
             raise ValueError(name + " 与已验证版本不符，未覆盖")
         lines = old.decode("utf8").replace("\r\n", "\n").splitlines(True)
@@ -51,7 +54,7 @@ def install(root, resources):
             raise ValueError(name + " 补丁校验失败")
         if name.endswith(".py"):
             compile(new, name, "exec")
-        saved = backup / name
+        saved = backup / "from-1.0.0" / name if upgrading else backup / name
         if saved.resolve() != saved or (saved.exists() and saved.read_bytes() != old):
             raise ValueError("已有不同备份，保留原文件")
         updates.append((path, old, new, saved))
