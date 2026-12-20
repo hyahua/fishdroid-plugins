@@ -33,28 +33,18 @@ def blocked_groups(settings):
 
 
 def handle(ctx):
-    if ctx["event"] in ("on_start", "on_command"):
+    if ctx["event"] == "on_command":
         blocked = blocked_groups(ctx["settings"])
         if blocked is None:
             return {"panel":"黑名单群号格式有误，已暂停群查询。请用逗号或空格分隔纯数字群号。"}
-        if ctx["event"] == "on_command" and str(ctx["data"].get("group")) in blocked:
+        if str(ctx["data"].get("group")) in blocked:
             return {}
     if ctx["event"] == "on_start":
-        action = ctx["settings"].get("host_compat", "安装并允许全群回复")
         if ctx.get("debug") or ctx.get("mode") != "enhance":
             return {}
-        caps = ctx.get("capabilities", ())
-        ready = "report_targets_v3" in caps
-        if action == "保持现状" and not ready:
-            return {}
-        if action not in ("备份并安装", "安装并允许全群回复", "还原备份", "保持现状"):
-            return {}
-        # The 1.2.9 host exports authorized encounters for a today job.
-        # on_start only imports them, it never renders or delivers a report.
-        backfill = ready and action != "还原备份"
-        job = dict(kind="today" if backfill else "compat", action=action, backfill=backfill,
-                   loaded="group_reply_v2" in caps, reports_v3=ready)
-        return {"job":job, "panel":"正在补录今日献祭" if backfill else "正在核对全群查询与回图适配版本"}
+        job = dict(kind="backfill", encounters=True,
+                   invalid_groups=blocked_groups(ctx["settings"]) is None)
+        return {"job":job, "panel":"正在补录今日献祭"}
     if ctx["event"]=="on_action":
         return {"query":"record"}
     if ctx["event"]=="on_query":
@@ -97,7 +87,7 @@ def report(ctx):
         if any(p["settings"]["daily"] and hour_now%24 == p["settings"]["hour"]
                for p in ctx["profiles"].values()) and ctx["shared"].get("hour") != hour_now:
             ctx["shared"]["hour"] = hour_now
-            return {"job":{"kind":"daily","hour":hour_now}}
+            return {"job":{"kind":"daily","hour":hour_now,"encounters":True}}
         if 0 < ctx["shared"].get("sweep_after",0) <= ctx["time"]:
             ctx["shared"].pop("sweep_after")
             return {"job":{"kind":"sweep"}}
@@ -105,7 +95,7 @@ def report(ctx):
         return accept_image(ctx)
     elif event == "on_panel":
         kind = {"昨日鱼获":"yesterday", "鱼获周报":"week"}.get(ctx["settings"].get("panel_period"), "today")
-        return {"job":{"kind":kind,"loaded":"group_reply_v2" in ctx.get("capabilities", ()), "reports_v3":"report_targets_v3" in ctx.get("capabilities", ())}}
+        return {"job":{"kind":kind, "encounters":True}, "ui":{}, "panel":"正在生成本地海报"}
     elif event == "on_command":
         styles = ['落日海湾', '月下锦鲤', '像素渔场', '深海声呐', '原版长图', '原版收藏宽图']
         args = ctx["data"].get("args", "").replace("＠", "@").split()
@@ -123,11 +113,11 @@ def report(ctx):
         if arg.isdigit():
             arg = (["原版自动"] + styles)[int(arg)]
         period = {"/昨日鱼获":"yesterday", "/鱼获周报":"week"}.get(ctx["data"]["command"], "today")
-        job = dict(kind=period, style=arg, query_time=ctx["time"])
+        job = dict(kind=period, style=arg, query_time=ctx["time"], encounters=True)
         if selector and selector not in ("@s", ctx["uid"]):
             allowed = ctx["data"].get("report_accounts")
             if allowed is None:
-                return dict(action="HANDLED",reply="多账号查询尚未加载，请检查插件适配并重启服务。")
+                return dict(action="HANDLED",reply="多账号查询不可用，请核对主程序版本和账号授权。")
             selected = allowed if selector == "@a" else [selector] if selector in allowed else []
             if not selected:
                 return dict(action="HANDLED",reply="没有可查询的目标账号，请核对账号授权和管理权限。")
@@ -137,6 +127,6 @@ def report(ctx):
         profiles = ctx.get("profiles", {})
         enabled = sum(profiles.get(u, {}).get("settings", ctx["settings"])["reply_image"] for u in targets)
         if not enabled:
-            result["reply"] = "原群回图已关闭。请在插件面板查看结果，或开启「查询后在原群回复图片」并保存。"
+            result["reply"] = "原群回图已关闭。请在插件面板查看结果，或开启「在原群回复海报」并保存。"
         result["log"] = f"收到鱼获查询 · {period} · {len(targets)} 个账号 · {enabled} 个原群回图"
         return result

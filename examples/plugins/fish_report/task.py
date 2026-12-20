@@ -217,34 +217,31 @@ def scan(c, home, staged=None):
 
 
 def run(c):
-    if c["event"] == "on_start" and c["job"].get("action") == "保持现状":
+    if c["event"] == "on_start":
         note = backfill_today(c)
-        return dict(panel=note, log=note)
-    if c["event"] in ("on_install", "on_start") or c["job"].get("kind") == "compat":
-        from report_compat.install import apply_request
-        try:
-            note = apply_request(c)
-            if c["event"] == "on_install":
-                return note
-        except Exception as exc:
-            detail = str(exc) if type(exc) is ValueError else type(exc).__name__
-            note = "适配未完成 · " + detail[:110]
-            if c["event"] == "on_install":
-                return dict(ok=False, changed=False, panel=note)
-        if c["event"] == "on_start" and c["job"].get("backfill"):
-            note += " · " + backfill_today(c)
+        if c["job"].get("invalid_groups"):
+            note += " · 黑名单群号格式有误，已暂停群查询"
         return dict(panel=note, log=note)
     from poster_support import run_checked
-    result = run_checked(_run, c)
-    if c["event"] == "on_panel" and "path" in c:
-        try:
-            from report_compat.install import status
-            note = status(c)
-        except Exception as exc:
-            note = "无法核对全群适配 · " + type(exc).__name__
-        result["panel"] = note + "\n" + result.get("panel", "")
-        result["log"] = note
-    return result
+    try:
+        return run_checked(_run, c)
+    except Exception as exc:
+        if c["event"] != "on_panel":
+            raise
+        note = "本地海报生成失败（" + type(exc).__name__ + "），请检查可用空间及插件日志。"
+        return dict(panel=note, log=note, ui={})
+
+
+def panel_summary(info, title, name):
+    # The host retains only the latest panel. Label it with its own period
+    # and account even when a later group query changes the text log.
+    values = [(title, name[:24]), ("鱼获", info.fish_count), ("金币", info.coins_earned),
+              ("经验", info.experience_earned), ("精灵", info.spirit_encounters),
+              ("幽影", info.shadow_encounters)]
+    stats = [dict(label=k, value=str(v)[:48]) for k, v in values]
+    chart = [dict(label=("稀有度 · " + rarity)[:40], value=count)
+             for rarity, count in info.rarity_counts.items() if 0 < count <= 10**12]
+    return dict(stats=stats, chart=chart[:16])
 
 
 def offering_rows(c, uid, profile, start, until):
@@ -333,6 +330,7 @@ def _run(c):
         if old.stat().st_mtime<cutoff:old.unlink(missing_ok=True)
     messages=[]
     deliver=[]
+    ui = {}
     for uid,p in c["profiles"].items():
         opt=p["settings"]
         if kind=="daily":
@@ -355,15 +353,18 @@ def _run(c):
             # Database uses a half-open day. Show yesterday's final minute on every poster.
             info.end_at=end=end-timedelta(seconds=1)
         reply=c["event"]=="on_command" and opt["reply_image"]
+        if c["event"] == "on_panel":
+            ui = panel_summary(info, title, name)
         if not info.has_records:
             pending=(kind!="daily" and opt["auto_ocr"]
                      and awaiting_result(home,uid,start.timestamp(),until.timestamp()))
             messages.append(name+" · "+title+("等待共享识别" if pending else "暂无有效结算图"))
-            if reply:
+            if reply or c["event"] == "on_panel":
                 from poster_support import empty_report
                 path=reports/f"{uid}_{kind}_{time.time_ns()}.png"
                 empty_report(path,title,name,start,end,opt["auto_ocr"],pending)
-                deliver.append(dict(to="reply",image=path.name))
+                if reply:
+                    deliver.append(dict(to="reply",image=path.name))
             continue
         from app.fish_report import render_poster_pages
         filename=f"{uid}_{kind}_{end:%Y%m%d_%H%M}.png" if kind=="daily" else f"{uid}_{kind}_{time.time_ns()}.png"
@@ -391,5 +392,8 @@ def _run(c):
             db.set_state("last_push",filename)
             deliver.append(dict(to="admins",uid=uid,image=filename))
     msg="\n".join(messages) or "暂时没有符合条件的账号"
-    return dict(log=msg,panel=msg,deliver=deliver)
+    result = dict(log=msg,panel=msg,deliver=deliver)
+    if c["event"] == "on_panel":
+        result["ui"] = ui
+    return result
 

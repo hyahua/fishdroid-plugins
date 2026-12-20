@@ -12,7 +12,7 @@
   },
   "style": {
     "type": "select",
-    "label": "海报样式（独立页面可预览）",
+    "label": "海报样式",
     "default": "原版自动",
     "options": [
       "原版自动",
@@ -47,8 +47,8 @@
   "host_compat": {
     "type": "select",
     "scope": "global",
-    "label": "全群查询与回图（默认备份并修改 6.1.0 / 6.1.1 本体与内置锚）",
-    "default": "安装并允许全群回复",
+    "label": "旧版补丁选项（已停用）",
+    "default": "保持现状",
     "options": [
       "安装并允许全群回复",
       "保持现状",
@@ -89,7 +89,12 @@
   },
   "result_group_b": {
     "type": "string",
-    "label": "旧版群号（仅保留配置，现自动使用本体群 B）",
+    "label": "旧版群号（已停用）",
     "default": ""
+  },
+  "all_groups": {
+    "type": "boolean",
+    "label": "允许跨群查询",
+    "default": false
   }
 }

@@ -237,8 +237,8 @@
     },
     {
       "api_version": 4,
-      "min_core_version": "6.1.0",
-      "version": "1.2.10",
+      "min_core_version": "6.4.0",
+      "version": "1.3.0",
       "name": "今日鱼获·完整版",
       "id": "fish_report",
       "scope": "hybrid",
@@ -263,6 +263,7 @@
       "permissions": [
         "read_images",
         "read_profile",
+        "read_stats",
         "background_task",
         "panel",
         "reply",
@@ -283,12 +284,12 @@
       ],
       "actions": {
         "identify": {
-          "label": "自动对应",
+          "label": "匹配昵称",
           "query": "record",
           "write": [
             "nickname"
           ],
-          "hint": "按账号识别记录图昵称，只填写空值，已有昵称不覆盖。"
+          "hint": "向游戏群查询所选账号的记录图，只填写空白昵称。"
         }
       },
       "aliases": {
@@ -301,11 +302,145 @@
         "window": "reel_to_cast",
         "enabled_setting": "auto_ocr"
       },
-      "size": 11067349,
-      "sha256": "d872bc8f0dd0b3f7bc428bbe49e5972e2a9c09d6669bb18371cadba2a24a262a",
+      "size": 11054621,
+      "sha256": "ffa8505558b2b908344f0f6548d78e3a4702da2fd552207f38da1ab40c8bb1de",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip",
-      "install_patch": true,
-      "hot_reload": true
+      "hot_reload": true,
+      "requires_capabilities": {
+        "plugin_ui": 1,
+        "group_reply_v2": 2,
+        "report_targets_v3": 3,
+        "encounters": 1
+      },
+      "group_reply_setting": "all_groups",
+      "ui": {
+        "version": 1,
+        "description": "查看今日、昨日或近七天的鱼获与收益。先选择账号并保存，再点「查看鱼获」执行查询。",
+        "quick": [
+          "$panel",
+          "identify"
+        ],
+        "groups": [
+          {
+            "title": "查询与海报",
+            "fields": [
+              "panel_period",
+              "style"
+            ],
+            "advanced": false
+          },
+          {
+            "title": "结算图识别",
+            "fields": [
+              "auto_ocr",
+              "nickname",
+              "aliases"
+            ],
+            "advanced": false
+          },
+          {
+            "title": "群查询",
+            "fields": [
+              "reply_image",
+              "all_groups",
+              "blacklist_groups"
+            ],
+            "advanced": false
+          },
+          {
+            "title": "定时日报",
+            "fields": [
+              "daily",
+              "hour",
+              "push"
+            ],
+            "advanced": false
+          },
+          {
+            "title": "文件清理",
+            "fields": [
+              "keep_days"
+            ],
+            "advanced": true
+          },
+          {
+            "title": "旧版配置（不生效）",
+            "fields": [
+              "host_compat",
+              "result_group_b"
+            ],
+            "advanced": true
+          }
+        ],
+        "fields": {
+          "panel_period": {
+            "label": "查询时段",
+            "control": "style",
+            "hint": "保存后在「查看鱼获」选择账号并执行查询。仅在本地生成海报。"
+          },
+          "style": {
+            "label": "海报样式",
+            "control": "style",
+            "hint": "群指令末尾可加 0 至 6 临时切换。"
+          },
+          "nickname": {
+            "label": "游戏昵称",
+            "hint": "按结算图填写。可在「匹配昵称」中查询，已有昵称不会被覆盖。"
+          },
+          "aliases": {
+            "label": "其他昵称",
+            "hint": "用逗号分隔，避免多个账号使用相同昵称。"
+          },
+          "auto_ocr": {
+            "label": "自动识别结算图",
+            "hint": "仅识别群 B 成功收竿至下次抛竿之间的游戏机器人图片。"
+          },
+          "reply_image": {
+            "label": "在原群回复海报",
+            "hint": "群成员可见。关闭后只生成本地结果。"
+          },
+          "all_groups": {
+            "label": "允许跨群查询",
+            "hint": "默认仅限已授权的群 A、B。开启后本人和管理员可在其他群查询。单号指定群范围时仅限指定群。"
+          },
+          "blacklist_groups": {
+            "label": "查询黑名单",
+            "hint": "适用于所有账号，包含群 A、B。群号用逗号或空格分隔，留空不限制。"
+          },
+          "daily": {
+            "label": "自动生成日报",
+            "hint": "统计截止时间前的 24 小时。默认仅在本地生成。"
+          },
+          "hour": {
+            "label": "截止时间（北京时间）",
+            "control": "hour",
+            "when": {
+              "key": "daily",
+              "equals": true
+            }
+          },
+          "push": {
+            "label": "私聊管理员发送日报",
+            "when": {
+              "key": "daily",
+              "equals": true
+            },
+            "hint": "按账号发送，每天一次。"
+          },
+          "keep_days": {
+            "label": "海报保留天数",
+            "hint": "1 至 90 天，清理海报不影响统计记录。"
+          },
+          "host_compat": {
+            "label": "旧版补丁选项",
+            "hint": "仅保留升级前的配置，修改无效。跨群权限请在「群查询」中设置。"
+          },
+          "result_group_b": {
+            "label": "旧版群号",
+            "hint": "仅保留旧值，识别使用主程序当前的群 B。"
+          }
+        }
+      }
     },
     {
       "api_version": 4,
