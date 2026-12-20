@@ -1,6 +1,5 @@
-"""FishMeow / FishDroid 内置锚。每个群每轮最多发送一次。"""
+"""FishMeow / FishDroid 内置锚。每个群每批最多发送一次，调度器负责去重和补查。"""
 import json
-import os
 import re
 import time
 from urllib.parse import unquote
@@ -156,90 +155,6 @@ def parse_effect(text):
     return name, int(match[1]) if match else 0
 
 
-def rank_images(output, day, results, finish, mobile=False):
-    if mobile:
-        for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-            os.environ[key] = "1"
-    from rapidocr_onnxruntime import RapidOCR
-    import numpy as np
-    options = dict(use_cls=False, intra_op_num_threads=1 if mobile else 2, inter_op_num_threads=1)
-    if mobile:
-        options["rec_batch_num"] = 1
-    engine = RapidOCR(**options)
-    scores = {}
-    for group in results:
-        if not results[group].startswith("已保存") or time.monotonic() >= finish:
-            continue
-        try:
-            with Image.open(output / f"pond_{day}_{group}.png") as im:
-                im = im.resize((1200, round(1200*im.height/im.width)))
-                area = im.crop((40, 310, 410, im.height-130))
-                lines = engine(np.array(area)[:, :, ::-1].copy())[0] or []
-            weather, gold = parse_effect("".join(x[1] for x in lines if x[2] >= .70))
-            results[group] += f" {weather}" + (f" 金币+{gold}%" if gold else "")
-            if gold:
-                scores[group] = [weather, gold]
-        except Exception:
-            results[group] += " 识别失败"
-    return scores
-
-
-def refresh_groups(call, uid, bot, storage, deadline, extra_groups=""):
-    # 6.1.0 的 get_group_list 有缓存时不主动更新。群号 0 不会命中，
-    # get_group_info 会触发 QQ 重拉列表并等待约 2 秒，无发消息操作。
-    try:
-        call("get_group_info", group_id=0, no_cache=False)
-    except ValueError as exc:
-        if str(exc) != "get_group_info":
-            raise
-    rows = call("get_group_list", no_cache=True)
-    if not isinstance(rows, list) or not rows:
-        raise ValueError("empty group list")
-    ids = list(dict.fromkeys(str(g["group_id"]) for g in rows
-                            if str(g.get("group_id", "")).isdigit() and int(g["group_id"]) > 0))
-    if not ids or str(call("get_login_info")["user_id"]) != uid:
-        raise ValueError("group list or account changed")
-    listed = len(ids)
-    extras = list(dict.fromkeys(g for g in re.split(r"[,，、;；\s]+", extra_groups)
-                                if re.fullmatch(r"[1-9][0-9]{4,11}", g) and g not in ids))
-    ids = extras + ids
-    path = Path(storage) / f"pond_groups_{uid}_{bot}.json"
-    try:
-        previous = set(json.loads(path.read_text("utf8"))["groups"])
-    except (OSError, ValueError, TypeError, KeyError):
-        previous = None
-    groups, skipped = [], 0
-    # 新群优先核实。历史快照仅用于比较，不能作为发送依据。
-    for pos, group in enumerate(sorted(ids, key=lambda g: g in (previous or ()))):
-        if time.monotonic() >= deadline:
-            skipped += len(ids) - pos
-            break
-        try:
-            for who in (uid, bot):
-                m = call("get_group_member_info", group_id=int(group), user_id=int(who), no_cache=True)
-                if str(m.get("user_id")) != who or str(m.get("group_id")) != group:
-                    raise ValueError("not a member")
-            groups.append(group)
-        except Exception:
-            skipped += 1
-    current = set(groups)
-    note = f"群列表 {listed} 个，补查 {len(extras)} 个，可查 {len(groups)} 个，跳过 {skipped} 个"
-    pending = [g for g in extras if g not in current]
-    if pending:
-        note += " · 补查未核实 " + "、".join(pending)
-    if not groups:
-        return [], note + "，保留上次记录"
-    if previous is not None:
-        for label, diff in (("新增", current-previous), ("本轮未列入", previous-current)):
-            if diff:
-                note += f" · {label} {len(diff)} 个 " + "、".join(sorted(diff)[:6])
-    path.parent.mkdir(exist_ok=True, parents=True)
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps({"groups": sorted(groups), "time": int(time.time())}), "utf8")
-    temp.replace(path)
-    return groups, note
-
-
 def account_port(ctx):
     port = ctx["settings"].get("http_port", 0)
     if port:
@@ -258,56 +173,7 @@ def account_port(ctx):
 
 
 def run(ctx):
-    cfg = ctx["settings"]
-    if ctx["event"] == "on_start":
-        if ctx.get("debug") or not (cfg.get("install_patch") or cfg.get("restore_patch")) or not ctx["job"].get("install_patch"):
-            return {}
-        try:
-            from host.install import install_for_plugin
-            status = install_for_plugin(ctx)
-        except (ValueError, RuntimeError) as exc:
-            status = "切群补丁未变更：" + str(exc)[:100]
-        except Exception as exc:
-            status = "切群补丁安装失败，请检查目录权限和备份：" + type(exc).__name__
-        return {"panel": status, "log": status}
-    uid, bot = str(ctx["uid"]), cfg["bot"].strip()
-    if ctx.get("debug") or not cfg["enabled_all"] or not bot.isdigit() or not uid.isdigit():
-        return {"panel": "未授权全群查询或账号设置无效。"}
-    mobile = ctx.get("platform") == "android"
-    port = account_port(ctx)
-    call = client(port)
-    try:
-        online = str(call("get_login_info")["user_id"])
-    except Exception:
-        return {"panel": f"无法连接本机锚端口 {port}，请检查账号在线状态和端口。"}
-    if online != uid:
-        return {"panel": "OneBot 登录账号与插件授权账号不同，已停止。"}
-    finish = time.monotonic() + 108
-    if ctx["event"] == "on_schedule":
-        time.sleep(max(0, 5 - (time.time()+28800) % 86400))
-    try:
-        groups, refresh_note = refresh_groups(call, uid, bot, ctx["storage"], finish-40,
-                                             cfg.get("extra_groups", ""))
-    except Exception as exc:
-        return {"panel": "群列表刷新失败，本轮不发送 " + type(exc).__name__, "log": "群列表刷新失败"}
-    output = Path(ctx["storage"]) / "reports"
-    output.mkdir(exist_ok=True, parents=True)
-    count = len(groups)
-    day = ctx["job"]["day"]
-    results = query(call, uid, bot, groups, cfg["window"], output, day, finish-(28 if mobile else 20))
-    ok = sum(x.startswith("已保存") for x in results.values())
-    title = refresh_note + f"\n鱼塘图 {ok}/{count} 群"
-    try:
-        scores = rank_images(output, day, results, finish+4, mobile) if ok else {}
-    except Exception as exc:
-        title += " OCR 不可用 " + type(exc).__name__
-        scores = {}
-    if scores:
-        best = max(scores, key=lambda g: (scores[g][0]=="宝涡", scores[g][1], -int(g)))
-        title += f" 推荐 {best} {scores[best][0]} +{scores[best][1]}%"
-    else:
-        title += " 未识别出金币提升"
-    if cfg["auto_switch"] and not ctx["job"].get("host_ready"):
-        title += "（仅推荐）"
-    return {"panel": "\n".join([title] + [f"{g}  {v}" for g,v in results.items()])[:1000],
-            "log": title, "result": {"saved": ok, "scores": scores, "day": day}}
+    if ctx.get("event") == "on_install":
+        from host.install import apply
+        return apply(ctx)
+    return {}

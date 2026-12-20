@@ -1,9 +1,12 @@
 {
-  "api_version": 4,
-  "min_core_version": "6.1.0",
   "id": "auto_pond",
   "name": "自动查鱼塘",
-  "version": "1.3.0",
+  "version": "1.4.0",
+  "api_version": 4,
+  "min_core_version": "6.4.0",
+  "requires_capabilities": {
+    "plugin_ui": 1
+  },
   "platforms": [
     "windows",
     "android"
@@ -12,11 +15,8 @@
   "mode": "enhance",
   "storage": "persistent",
   "events": [
-    "on_start",
     "on_schedule",
-    "on_panel",
-    "on_task_error",
-    "on_task_done"
+    "on_action"
   ],
   "schedules": {
     "pond": "00:00"
@@ -25,9 +25,56 @@
     "panel",
     "background_task",
     "send_group",
-    "read_images"
+    "read_images",
+    "send_private"
   ],
   "modules": [
     "PIL"
-  ]
+  ],
+  "install_patch": true,
+  "hot_reload": true,
+  "actions": {
+    "pond_query": {
+      "scope": "accounts",
+      "label": "主动查鱼塘",
+      "hint": "等待收竿，合并在线账号群列表并去重，向含机器人的群发送「查看鱼塘」，异常补查一次。修改全局 B 群，换群时按配置花费金币升级鱼塘（含关闭日常升塘的账号），私信管理员排行。"
+    }
+  },
+  "ui": {
+    "version": 1,
+    "description": "自动选择可用账号，合并各群鱼塘结果，优先宝涡和金币加成。",
+    "quick": [
+      "pond_query"
+    ],
+    "groups": [
+      {
+        "title": "定时查询",
+        "fields": [
+          "pond_time"
+        ]
+      },
+      {
+        "title": "仅用于读取旧配置",
+        "advanced": true,
+        "fields": [
+          "install_patch",
+          "restore_patch",
+          "enabled_all",
+          "auto_switch",
+          "extra_groups",
+          "bot",
+          "window",
+          "http_port",
+          "pond_from"
+        ]
+      }
+    ],
+    "fields": {
+      "pond_time": {
+        "control": "time",
+        "label": "查询时间（北京时间）",
+        "hint": "默认零点过 5 秒查询。23:45 起，继承全局 B 群的账号收竿后暂停，查完后恢复。"
+      }
+    }
+  }
 }

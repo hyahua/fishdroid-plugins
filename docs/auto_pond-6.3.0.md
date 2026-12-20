@@ -2,7 +2,7 @@
 
 适用于 Windows FishMeow 和 Android FishDroid 主程序 6.3.0。6.2.2 用户请先升级主程序。补丁 1.1.0 可从原版 6.3.0 或 1.0.0 补丁直接安装，保留原插件。
 
-1. 在插件市场安装或保留[自动查鱼塘 1.3.0 原始签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip)。
+1. 手动导入或保留[自动查鱼塘 1.3.0 原始签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/d9db4a9bde2a7cf95fc7049044d42cc2b5cad5c6/examples/plugins/auto_pond.zip)。
 2. 安装[6.3.0 修复补丁](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip)，在安装提示中确认执行补丁。等待主程序收竿、重启后刷新页面。补丁无需启用，无需解压或执行脚本。
 3. 打开「自动查鱼塘」。旧配置已启用时，先关闭再开启，确认授权。主程序需已配置钓鱼机器人 QQ、管理员、在线账号和升塘金额。需要跟随的账号将 B 群设为继承全局。
 
