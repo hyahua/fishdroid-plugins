@@ -1,0 +1,9 @@
+{
+  "whitelist": {
+    "type": "string",
+    "scope": "account",
+    "label": "购买白名单（道具 ID，逗号分隔，空白不买）",
+    "default": "",
+    "hint": "例如 5,33,45,88。可针对每个账号覆盖，按单价从低到高购买。"
+  }
+}

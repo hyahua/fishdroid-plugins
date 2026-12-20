@@ -3,6 +3,36 @@
   "plugins": [
     {
       "api_version": 4,
+      "min_core_version": "6.1.2",
+      "id": "auto_shop",
+      "name": "自动商店",
+      "version": "1.0.0",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "scope": "hybrid",
+      "mode": "enhance",
+      "events": [
+        "on_action",
+        "on_panel",
+        "on_start"
+      ],
+      "permissions": [
+        "panel",
+        "send_group",
+        "read_bag",
+        "read_stats",
+        "read_images",
+        "read_messages"
+      ],
+      "storage": "persistent",
+      "size": 3002,
+      "sha256": "e028c2ad0761ed55891e0c17291fb0e4da478abb6eadb426606872b32a8c837f",
+      "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip"
+    },
+    {
+      "api_version": 4,
       "min_core_version": "6.1.0",
       "id": "better_items",
       "name": "更好的道具",

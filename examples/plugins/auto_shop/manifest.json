@@ -1,0 +1,27 @@
+{
+  "api_version": 4,
+  "min_core_version": "6.1.2",
+  "id": "auto_shop",
+  "name": "自动商店",
+  "version": "1.0.0",
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "scope": "hybrid",
+  "mode": "enhance",
+  "events": [
+    "on_action",
+    "on_panel",
+    "on_start"
+  ],
+  "permissions": [
+    "panel",
+    "send_group",
+    "read_bag",
+    "read_stats",
+    "read_images",
+    "read_messages"
+  ],
+  "storage": "persistent"
+}
