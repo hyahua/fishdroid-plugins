@@ -835,7 +835,7 @@ def _featured_panel_height(summary):
     return max(620, rows * 180 - 16)
 
 
-def draw_featured(canvas, draw, summary, top):
+def draw_featured(canvas, draw, summary, top, best_title="今日最佳"):
     featured_items = _featured_fish(summary)
     y = section_title(
         draw,
@@ -931,7 +931,7 @@ def draw_featured(canvas, draw, summary, top):
 
         tag = (hero_box[0] + 36, hero_box[1] + 28, hero_box[0] + 282, hero_box[1] + 82)
         draw.rounded_rectangle(tag, radius=27, fill=INK)
-        draw.text((tag[0] + 24, (tag[1] + tag[3]) // 2), '今日最佳', font=font(25, 'Black'), fill=WHITE, anchor='lm')
+        draw.text((tag[0] + 24, (tag[1] + tag[3]) // 2), best_title, font=font(25, 'Black'), fill=WHITE, anchor='lm')
 
         draw.ellipse(ring, fill=WHITE, outline=INK, width=7)
         fish_image = rounded_image(hero.crop_path, (ring[0] + 22, ring[1] + 22, ring[2] - 22, ring[3] - 22), circle=True)
@@ -1014,7 +1014,7 @@ def draw_featured(canvas, draw, summary, top):
     draw_shadowed_round_rect(draw, hero_box, 42, mix(hero_color, WHITE, 0.12), width=6, shadow=14)
     tag_box = (hero_box[0] + 24, hero_box[1] + 24, hero_box[0] + 270, hero_box[1] + 78)
     draw.rounded_rectangle(tag_box, radius=27, fill=INK)
-    draw.text((tag_box[0] + 24, (tag_box[1] + tag_box[3]) // 2), '今日最佳', font=font(25, 'Black'), fill=WHITE, anchor='lm')
+    draw.text((tag_box[0] + 24, (tag_box[1] + tag_box[3]) // 2), best_title, font=font(25, 'Black'), fill=WHITE, anchor='lm')
     ring = (hero_box[0] + 54, hero_box[1] + 142, hero_box[0] + 510, hero_box[1] + 598)
     draw.ellipse(ring, fill=WHITE, outline=INK, width=7)
     fish_image = rounded_image(hero.crop_path, (ring[0] + 22, ring[1] + 22, ring[2] - 22, ring[3] - 22), circle=True)
@@ -1191,6 +1191,7 @@ def render_report(
         draw,
         summary,
         composition_bottom,
+        best_title=("昨日最佳" if title.startswith("昨日") else "本周最佳" if title.startswith("鱼获周报") else "本期最佳" if title.startswith("鱼获日报") else "今日最佳"),
     )
     common_bottom = draw_common_school(canvas, draw, summary, featured_bottom, featured)
     items_bottom = draw_items(canvas, draw, summary, common_bottom)

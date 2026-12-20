@@ -112,7 +112,7 @@
     {
       "api_version": 4,
       "min_core_version": "6.1.0",
-      "version": "1.2.8",
+      "version": "1.2.10",
       "name": "今日鱼获·完整版",
       "id": "fish_report",
       "scope": "hybrid",
@@ -175,8 +175,8 @@
         "window": "reel_to_cast",
         "enabled_setting": "auto_ocr"
       },
-      "size": 11063316,
-      "sha256": "cb99f22feb1697f0837ff45a996eef931e940f84c2d172219037a837e39a5e26",
+      "size": 11067349,
+      "sha256": "d872bc8f0dd0b3f7bc428bbe49e5972e2a9c09d6669bb18371cadba2a24a262a",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip",
       "install_patch": true,
       "hot_reload": true

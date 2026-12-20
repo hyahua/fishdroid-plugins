@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | [更好的道具](examples/plugins/better_items/) | 6.1.0 · Android / Windows | 1.2.3 · 兼容 6.1.0 和 6.1.1，沿用原版体力药逻辑，支持单药溢出、模式、保留数量和归元追加双生 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.1.0 · Android / Windows | 1.3.0 · 自动查塘、金币优选。启用时默认自动安装切群补丁，首次安装需重启服务 | [下载完整签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
-| [今日鱼获·完整版](examples/plugins/fish_report/) | 6.1.0 | 1.2.8 · 默认安装全群补丁，可设置查询黑名单，识别仍限群 B | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
+| [今日鱼获·完整版](examples/plugins/fish_report/) | 6.1.0 | 1.2.10 · 多账号今日与昨日海报、自动补录今日精灵和幽影、全群查询黑名单 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
 | [诗词献祭](examples/plugins/poetry_offering/) | 6.1.0 | 未达体力阈值时从 300 句诗词中随机抽取，跨账号去重。启用增强模式即可 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/poetry_offering.zip) |
 | [抛收竿策略示例](examples/plugins/strategy_demo/) | 6.0.0 | 直接收竿、短延时、普通竿、替换倒转和动态超时 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/strategy_demo.zip) |
@@ -15,7 +15,9 @@
 | [今日收益合计](examples/plugins/income_sum/) | 5.30.0 | 每分钟在插件日志显示授权账号的收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/income_sum.zip) |
 | [道具计划预览](examples/plugins/item_preview/) | 5.30.0 | 查看普通道具计划，默认只记录。开启跳过 25 会更改计划 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/item_preview.zip) |
 
-**今日鱼获·完整版 1.2.8** 默认备份并修改已识别的本体和内置锚。6.1.1 默认控制台确认安装或更新后自动执行，6.1.0 在保存启用时执行。安卓文件有改动时，收竿后请在首页停止并重新启动服务。仅账号本人和管理员可跨群查询，海报在原群可见。全局设置中的「查询黑名单」支持多个群号，保存即生效。升级保留已明确保存的适配选项。[设置与排查](examples/plugins/fish_report/) · [6.0.x 用户下载 1.2.2](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/e1912fea2085b3225a66566f2e4882212909b0cd/examples/plugins/fish_report.zip)
+**今日鱼获·完整版 1.2.10** 更新后请授权账号并以增强模式启用。插件启动时自动从本体献祭簿补录北京时间今天的精灵和幽影，重复启动只补缺失记录，不会自动发图。请开启本体献祭记录。发送 `/今日鱼获 @s` 查当前账号，`/今日鱼获 @a` 为每个有权限的账号分别生成一张海报，`/昨日鱼获 123456789` 按 QQ 号查昨天。结算图识别仍限群 B 收竿到下次抛竿。
+
+完整版默认备份并修改已识别的本体和内置锚。6.1.1 默认控制台确认安装或更新后自动执行，6.1.0 在保存启用时执行。安卓文件有改动时，收竿后请在首页停止并重新启动服务。仅账号本人和管理员可跨群查询，海报在原群可见。全局设置中的「查询黑名单」支持多个群号，保存即生效。升级保留已明确保存的适配选项。[设置与排查](examples/plugins/fish_report/) · [6.0.x 用户下载 1.2.2](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/e1912fea2085b3225a66566f2e4882212909b0cd/examples/plugins/fish_report.zip)
 
 两版均支持自动对应昵称。升级后请确认账号、群授权和回图开关，再保存启用。
 

@@ -59,7 +59,7 @@ def atomic(path, data):
 
 def transform(raw, table, name):
     # Upgrade a stock install or the verified 1.2.5 intermediate, never arbitrary source.
-    for _ in range(4):
+    for _ in range(5):
         result = transform_once(raw, table, name)
         if result == raw:
             return raw
@@ -206,7 +206,7 @@ def apply_request(ctx):
     # The host verifies the package signature before it starts the worker.
     with zipfile.ZipFile(package) as z:
         m = json.loads(z.read("manifest.json"))
-        check(m["id"] == "fish_report" and m["version"] == "1.2.8" and "manifest.sig" in z.namelist(),
+        check(m["id"] == "fish_report" and m["version"] == "1.2.10" and "manifest.sig" in z.namelist(),
               "需要官方签名包")
         for file in ("install.py", "changes.json"):
             check(z.read("resources/report_compat/" + file) == (HERE / file).read_bytes(), "适配资源不匹配")
@@ -237,6 +237,8 @@ def status(ctx):
         if row["settings"].get("host_compat", DEFAULT_ACTION) == "保持现状":
             return "未加载全群适配，需要时请选择「安装并允许全群回复」并保存启用"
         return "全群模块未加载，请核对安装日志并重启服务和锚"
+    if not ctx["job"].get("reports_v3"):
+        return "多账号查询与遭遇统计尚未加载，请重启服务"
     files = json.loads((HERE / "changes.json").read_bytes())
     active = {v["after"] for v in files[HOST[2]]["versions"].values()}
     active.difference_update(files[HOST[2]]["versions"])

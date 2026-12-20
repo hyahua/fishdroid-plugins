@@ -41,11 +41,20 @@ def handle(ctx):
             return {}
     if ctx["event"] == "on_start":
         action = ctx["settings"].get("host_compat", "安装并允许全群回复")
-        if (action in ("备份并安装", "安装并允许全群回复", "还原备份") and not ctx.get("debug")
-                and ctx.get("mode") == "enhance"):
-            loaded = "group_reply_v2" in ctx.get("capabilities", ())
-            return {"job":{"kind":"compat", "action":action, "loaded":loaded}, "panel":"正在核对全群查询与回图适配版本"}
-        return {}
+        if ctx.get("debug") or ctx.get("mode") != "enhance":
+            return {}
+        caps = ctx.get("capabilities", ())
+        ready = "report_targets_v3" in caps
+        if action == "保持现状" and not ready:
+            return {}
+        if action not in ("备份并安装", "安装并允许全群回复", "还原备份", "保持现状"):
+            return {}
+        # The 1.2.9 host exports authorized encounters for a today job.
+        # on_start only imports them, it never renders or delivers a report.
+        backfill = ready and action != "还原备份"
+        job = dict(kind="today" if backfill else "compat", action=action, backfill=backfill,
+                   loaded="group_reply_v2" in caps, reports_v3=ready)
+        return {"job":job, "panel":"正在补录今日献祭" if backfill else "正在核对全群查询与回图适配版本"}
     if ctx["event"]=="on_action":
         return {"query":"record"}
     if ctx["event"]=="on_query":
@@ -95,20 +104,39 @@ def report(ctx):
     elif event in ("on_image","on_ocr"):
         return accept_image(ctx)
     elif event == "on_panel":
-        return {"job":{"kind":"today","loaded":"group_reply_v2" in ctx.get("capabilities", ())}}
+        kind = {"昨日鱼获":"yesterday", "鱼获周报":"week"}.get(ctx["settings"].get("panel_period"), "today")
+        return {"job":{"kind":kind,"loaded":"group_reply_v2" in ctx.get("capabilities", ()), "reports_v3":"report_targets_v3" in ctx.get("capabilities", ())}}
     elif event == "on_command":
         styles = ['落日海湾', '月下锦鲤', '像素渔场', '深海声呐', '原版长图', '原版收藏宽图']
-        arg = ctx["data"].get("args", "").strip()
-        if arg == "0":
-            arg = "原版自动"
-        if arg in ("1","2","3","4","5","6"):
-            arg = styles[int(arg) - 1]
-        if arg and arg != "原版自动" and arg not in styles:
-            return {"action":"HANDLED", "reply":"发送 今日鱼获 0 至 6 选择样式。0 原版自动，1 落日海湾，2 月下锦鲤，3 像素渔场，4 深海声呐，5 原版长图，6 原版收藏宽图"}
+        args = ctx["data"].get("args", "").replace("＠", "@").split()
+        selector, arg = "", ""
+        for token in args:
+            low = token.lower()
+            if re.fullmatch(r"@[1-9][0-9]{2,11}", low):
+                low = low[1:]
+            if not selector and (low in ("@a", "@s") or re.fullmatch(r"[1-9][0-9]{2,11}", low)):
+                selector = low
+            elif not arg and token in ["0","1","2","3","4","5","6","原版自动",*styles]:
+                arg = token
+            else:
+                return dict(action="HANDLED",reply="用法 /今日鱼获 或 /昨日鱼获，后接 @s、@a 或 QQ 号，可再加样式 0 至 6。")
+        if arg.isdigit():
+            arg = (["原版自动"] + styles)[int(arg)]
         period = {"/昨日鱼获":"yesterday", "/鱼获周报":"week"}.get(ctx["data"]["command"], "today")
-        result = {"action":"HANDLED", "job":{"kind":period, "style":arg}}
-        if not ctx["settings"]["reply_image"]:
+        job = dict(kind=period, style=arg, query_time=ctx["time"])
+        if selector and selector not in ("@s", ctx["uid"]):
+            allowed = ctx["data"].get("report_accounts")
+            if allowed is None:
+                return dict(action="HANDLED",reply="多账号查询尚未加载，请检查插件适配并重启服务。")
+            selected = allowed if selector == "@a" else [selector] if selector in allowed else []
+            if not selected:
+                return dict(action="HANDLED",reply="没有可查询的目标账号，请核对账号授权和管理权限。")
+            job["report_targets"] = selected
+        result = dict(action="HANDLED", job=job)
+        targets = job.get("report_targets", [ctx["uid"]])
+        profiles = ctx.get("profiles", {})
+        enabled = sum(profiles.get(u, {}).get("settings", ctx["settings"])["reply_image"] for u in targets)
+        if not enabled:
             result["reply"] = "原群回图已关闭。请在插件面板查看结果，或开启「查询后在原群回复图片」并保存。"
-        result["log"] = "收到鱼获查询 · " + period + (" · 原群回图" if ctx["settings"]["reply_image"] else " · 仅面板")
+        result["log"] = f"收到鱼获查询 · {period} · {len(targets)} 个账号 · {enabled} 个原群回图"
         return result
-

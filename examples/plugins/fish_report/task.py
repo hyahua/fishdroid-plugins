@@ -217,7 +217,10 @@ def scan(c, home, staged=None):
 
 
 def run(c):
-    if c["event"] == "on_install" or c["job"].get("kind") == "compat":
+    if c["event"] == "on_start" and c["job"].get("action") == "保持现状":
+        note = backfill_today(c)
+        return dict(panel=note, log=note)
+    if c["event"] in ("on_install", "on_start") or c["job"].get("kind") == "compat":
         from report_compat.install import apply_request
         try:
             note = apply_request(c)
@@ -228,6 +231,8 @@ def run(c):
             note = "适配未完成 · " + detail[:110]
             if c["event"] == "on_install":
                 return dict(ok=False, changed=False, panel=note)
+        if c["event"] == "on_start" and c["job"].get("backfill"):
+            note += " · " + backfill_today(c)
         return dict(panel=note, log=note)
     from poster_support import run_checked
     result = run_checked(_run, c)
@@ -240,6 +245,55 @@ def run(c):
         result["panel"] = note + "\n" + result.get("panel", "")
         result["log"] = note
     return result
+
+
+def offering_rows(c, uid, profile, start, until):
+    # Only the host resolves sender, recipient and authorized groups. Never infer
+    # a player from a nickname, shared room, settlement reward or prompt text.
+    groups = profile.get("cards", {})
+    kinds = {"fire": "精灵", "shade": "幽影"}
+    lower, upper = start.timestamp(), until.timestamp()
+    for group, ts, variant in c.get("report_encounters", {}).get(uid, ()):
+        if group not in groups or variant not in kinds or not lower <= ts < upper:
+            continue
+        key = f"offering:{uid}:{group}:{variant}:{ts:.6f}"
+        yield key, kinds[variant], uid, group, datetime.fromtimestamp(ts, SHANGHAI_TZ)
+
+
+def backfill_today(c):
+    if "report_encounters" not in c:
+        return "今日献祭暂不可读，下次启动或查询时重试"
+    now = datetime.fromtimestamp(c["time"], SHANGHAI_TZ)
+    start = instant_today_start(now)
+    until = now.replace(microsecond=0) + timedelta(seconds=1)
+    added = {"精灵": 0, "幽影": 0}
+    failed = 0
+    for uid, profile in c["profiles"].items():
+        db = None
+        try:
+            for row in offering_rows(c, uid, profile, start, until):
+                if db is None:
+                    db = FishStatsStore(Path(c["storage"]) / (uid + ".sqlite3"))
+                if db.record_encounter(*row):
+                    added[row[1]] += 1
+        except Exception:
+            failed += 1
+    note = "今日献祭自动补录 · 精灵 {精灵} 次，幽影 {幽影} 次".format(**added)
+    if failed:
+        note += f"，{failed} 个账号未完成，下次启动或查询时重试"
+    return note
+
+
+def encounter_keys(c, uid, profile, db, start, until):
+    groups = profile.get("cards", {})
+    existing = {rec["source_key"] for rec in db.encounter_records_since(start)
+                if rec["player_user_id"] == uid and rec["group_id"] in groups}
+    for row in offering_rows(c, uid, profile, start, until):
+        key = row[0]
+        if key not in existing:
+            db.record_encounter(*row)
+            existing.add(key)
+    return existing
 
 
 def _run(c):
@@ -283,7 +337,7 @@ def _run(c):
         opt=p["settings"]
         if kind=="daily":
             if not opt["daily"] or now.hour!=opt["hour"]:continue
-        elif uid!=c["uid"]:continue
+        elif uid!=c.get("report_target", c["uid"]):continue
         title={"daily":"鱼获日报","today":"今日鱼获","yesterday":"昨日鱼获","week":"鱼获周报"}[kind]
         name=opt["nickname"].strip() or p["nickname"] or uid[-4:]
         db=FishStatsStore(home/(uid+".sqlite3"))
@@ -295,7 +349,11 @@ def _run(c):
         elif kind=="yesterday":start,end=start-timedelta(days=1),start
         # Stored dates have second precision and the upper bound is exclusive.
         until=end.replace(microsecond=0)+timedelta(seconds=1) if kind in ("today","week") else end
-        info=db.summary(start,until)
+        keys=encounter_keys(c,uid,p,db,start,until)
+        info=db.summary(start,until,encounter_source_keys=keys)
+        if kind == "yesterday":
+            # Database uses a half-open day. Show yesterday's final minute on every poster.
+            info.end_at=end=end-timedelta(seconds=1)
         reply=c["event"]=="on_command" and opt["reply_image"]
         if not info.has_records:
             pending=(kind!="daily" and opt["auto_ocr"]
@@ -325,8 +383,9 @@ def _run(c):
             for f in info.fish:
                 counts[f.fish_name,f.rarity]+=f.count
             fish=[(n,r,k) for (n,r),k in counts.items() for _ in range(k)]
-            render(path,style,title,name,start,end,fish,info.coins_earned,info.experience_earned)
-        messages.append(f"{name} · {title} {info.fish_count} 条，金币 {info.coins_earned}")
+            render(path,style,title,name,start,end,fish,info.coins_earned,info.experience_earned,
+                   info.spirit_encounters,info.shadow_encounters)
+        messages.append(f"{name} · {title} {info.fish_count} 条，金币 {info.coins_earned}，精灵 {info.spirit_encounters}，幽影 {info.shadow_encounters}")
         if reply:deliver.append(dict(to="reply",image=filename))
         if kind=="daily" and opt["push"] and db.get_state("last_push")!=filename:
             db.set_state("last_push",filename)

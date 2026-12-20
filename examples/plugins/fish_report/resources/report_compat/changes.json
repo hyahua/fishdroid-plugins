@@ -145,6 +145,76 @@
         "        default = \"安装并允许全群回复\" if name == \"fish_report\" and \"blacklist_groups\" in self.entries[name][\"schema\"] else None\n",
         "        if (row.get(\"groups\",{}).get(uid) is not None\n",
         "                and row[\"settings\"].get(\"host_compat\", default) != \"安装并允许全群回复\"):\n"
+      ],
+      [
+        "    def _report_account(self, name, target, sender, data):\n",
+        "        p = self.p\n",
+        "        return bool(sender and name == \"fish_report\" and self.active(name, target)\n",
+        "            and (target == sender or sender in p._global_admin_ids() or sender in p._admin_qq_for(target))\n",
+        "            and p._acc_get_for(target, \"enabled\", True) and not p._acc_get_for(target, \"dry_run\", False)\n",
+        "            and self.command_permitted(name, target, data.get(\"group\"), data.get(\"command\"), sender))\n",
+        "\n",
+        "    async def _report_encounters(self, profiles):\n",
+        "        # Export only timestamps and variants for permitted account/group pairs.\n",
+        "        get_book = getattr(self.p, \"_offering_book\", None)\n",
+        "        if not get_book:\n",
+        "            return {}\n",
+        "        book = get_book()\n",
+        "        if not book.enabled:\n",
+        "            return {}\n",
+        "        cutoff = time.time() - 8 * 86400\n",
+        "        def collect():\n",
+        "            out = {}\n",
+        "            for record in book._read_records():\n",
+        "                uid = str(record.get(\"uin\", \"\"))\n",
+        "                group = str(record.get(\"group\", \"\"))\n",
+        "                if uid not in profiles or group not in profiles[uid][\"cards\"] or record.get(\"manual\"):\n",
+        "                    continue\n",
+        "                ts, variant = record.get(\"ts\"), record.get(\"variant\")\n",
+        "                if (type(ts) in (int, float) and cutoff <= ts <= cutoff + 8 * 86400\n",
+        "                        and variant in (\"fire\", \"shade\")):\n",
+        "                    out.setdefault(uid, []).append([group, ts, variant])\n",
+        "            return out\n",
+        "        return await asyncio.to_thread(collect)\n",
+        "\n"
+      ],
+      [
+        "                ctx[\"capabilities\"].append(\"report_targets_v3\")\n"
+      ],
+      [
+        "            if name == \"fish_report\" and event == \"on_command\" and command_sender:\n",
+        "                allowed = [u for u in row[\"accounts\"] if self._report_account(name,u,command_sender,payload)]\n",
+        "                ctx[\"data\"] = dict(payload, report_accounts=allowed)\n"
+      ],
+      [
+        "                if name == \"fish_report\" and \"profiles\" in msg and job.get(\"kind\") in (\"today\",\"yesterday\",\"week\",\"daily\"):\n",
+        "                    if event == \"on_command\":\n",
+        "                        # One worker per target, one queue slot per query. Keep the original reply route.\n",
+        "                        msg[\"time\"] = job.get(\"query_time\", msg[\"time\"])\n",
+        "                        targets = job.get(\"report_targets\")\n",
+        "                        if targets is not None:\n",
+        "                            require(isinstance(targets, list) and targets)\n",
+        "                            target = targets[0]\n",
+        "                            if len(targets) > 1:\n",
+        "                                rest = dict(job, report_targets=targets[1:])\n",
+        "                                queue.appendleft((event,uid,data,rest,enqueued,command_sender,media))\n",
+        "                            if not self._report_account(name,target,command_sender,data):\n",
+        "                                continue\n",
+        "                            msg[\"report_target\"] = target\n",
+        "                        else:\n",
+        "                            target = uid\n",
+        "                        msg[\"profiles\"] = {target:msg[\"profiles\"][target]}\n",
+        "                    elif event == \"on_panel\":\n",
+        "                        msg[\"profiles\"] = {uid:msg[\"profiles\"][uid]}\n",
+        "                    try:\n",
+        "                        msg[\"report_encounters\"] = await self._report_encounters(msg[\"profiles\"])\n",
+        "                    except Exception:\n",
+        "                        self.note(name, \"献祭记录暂不可读，使用已收集的遭遇\")\n"
+      ],
+      [
+        "            if \"report_target\" in msg and not self._report_account(\n",
+        "                    name,msg[\"report_target\"],msg.get(\"command_sender\"),msg[\"data\"]):\n",
+        "                return False\n"
       ]
     ],
     "versions": {
@@ -425,6 +495,66 @@
             175,
             4,
             24
+          ]
+        ]
+      },
+      "df1c65e389e1ede825166dd3bb7bf11051ed0bbe20abb127caa947f035580fda": {
+        "after": "a3c6922c64116a2b7258d176e66b823beb849199fadecffd6f7d7306380c7044",
+        "edits": [
+          [
+            187,
+            0,
+            25
+          ],
+          [
+            198,
+            0,
+            26
+          ],
+          [
+            1239,
+            0,
+            27
+          ],
+          [
+            912,
+            0,
+            28
+          ],
+          [
+            989,
+            0,
+            29
+          ]
+        ]
+      },
+      "e4110c850bbb99fd1e42c34ce42f635de32a472fc3513044d99088a3d36dbc55": {
+        "after": "e2b32d119258b219a8a0d29ba3fb0b0b91b963bd14389f4f82bf4191e05e7941",
+        "edits": [
+          [
+            187,
+            0,
+            25
+          ],
+          [
+            198,
+            0,
+            26
+          ],
+          [
+            1249,
+            0,
+            27
+          ],
+          [
+            912,
+            0,
+            28
+          ],
+          [
+            999,
+            0,
+            29
           ]
         ]
       }
@@ -900,6 +1030,14 @@
       "bcbb6601d90f3f11cdaa8a93120e0e9c69b94e5aff48400c56ab57020e4e1a4c": {
         "after": "9c5237f5bfe2af9613f33ce3809c030b23344b64fcfc2cfe9d972e19ff203c2a",
         "base": "de8ef6f770a5d8299427aa476fe8de120728c4439f6f45608c178f33b30ce84a"
+      },
+      "d97007dabcfc718b412b7314d443f022c76270f648e150efebbd3a10f6ce6aba": {
+        "after": "05028eaa9515be97a7fd107d1d34aab154abea80ea7747d998fea5ec6279ea9c",
+        "base": "df1c65e389e1ede825166dd3bb7bf11051ed0bbe20abb127caa947f035580fda"
+      },
+      "9c5237f5bfe2af9613f33ce3809c030b23344b64fcfc2cfe9d972e19ff203c2a": {
+        "after": "69318a1f0c54a7f8582c61c1b587704bb5a349b5797cbfb5158f2409e6db0754",
+        "base": "e4110c850bbb99fd1e42c34ce42f635de32a472fc3513044d99088a3d36dbc55"
       }
     }
   }

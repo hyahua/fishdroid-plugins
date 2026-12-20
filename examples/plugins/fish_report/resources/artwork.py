@@ -14,7 +14,7 @@ def font(size, bold):
     return chinese_font(size, bold)
 
 
-def render(path,style,title,name,start,end,fish,gold,xp):
+def render(path,style,title,name,start,end,fish,gold,xp,spirits=0,shadows=0):
     i = THEMES.index(style)
     bg,ink,accent,muted = [
         ("#fff1d9","#482033","#c53923","#90543d"),
@@ -149,6 +149,6 @@ def render(path,style,title,name,start,end,fish,gold,xp):
     text(58,1150,"    ".join(n+" ×"+str(v) for n,v in counts.most_common(3)),34,width=781,bold=True)
     rule(1218)
     text(58,1262,"FISHDROID    /    "+style,22,muted)
-    text(842,1262,"仅统计已识别鱼获",22,muted,"rm")
+    text(842,1262,f"精灵 {spirits} 次    幽影 {shadows} 次",22,muted,"rm")
     im.save(path)
 

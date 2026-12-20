@@ -1831,7 +1831,7 @@ def _draw_heavy_header(
     _draw_bobber(draw, (width - 100, 115), 17)
     _paste_mascot_image(draw._image, (mascot_x, 45, 470, 425))
 
-    _draw_style_tag(draw, margin, 36, '今日鱼获 · 自动统计', YELLOW)
+    _draw_style_tag(draw, margin, 36, title.split(" · ", 1)[0] + ' · 自动统计', YELLOW)
     draw.rounded_rectangle(
         (margin, 82, title_right, 300),
         radius=50,
@@ -2124,6 +2124,7 @@ def _draw_heavy_fish(
     summary: ReportSummary,
     top: int,
     *,
+    period: str = "今日鱼获",
     layout: HeavyLayout | None = None,
 ) -> int:
     layout = layout or HeavyLayout()
@@ -2140,7 +2141,7 @@ def _draw_heavy_fish(
     if layout.wide:
         draw.text(
             (margin + 36, top + 46),
-            '今日鱼获图鉴',
+            period + '图鉴',
             font=_font(30, True),
             fill=INK,
             anchor='lm',
@@ -2156,7 +2157,7 @@ def _draw_heavy_fish(
     else:
         draw.text(
             (margin + 36, top + 19),
-            '今日鱼获图鉴',
+            period + '图鉴',
             font=_font(30, True),
             fill=INK,
         )
@@ -2890,6 +2891,7 @@ def _draw_heavy_footer(
     summary: ReportSummary,
     height: int,
     *,
+    period: str = "今日鱼获",
     layout: HeavyLayout | None = None,
 ) -> None:
     layout = layout or HeavyLayout()
@@ -2916,7 +2918,7 @@ def _draw_heavy_footer(
     _draw_fish_sticker(draw, (margin, top + 10, margin + 66, top + 38), SKY, CORAL)
     draw.text(
         (margin + 84, top + 12),
-        'autoFish · 今日鱼获统计',
+        f'autoFish · {period}统计',
         font=_font(14, True),
         fill=WHITE,
     )
@@ -3003,11 +3005,13 @@ def render_heavy(
         layout.profile_top,
         layout=layout,
     )
+    period = title.split(' · ', 1)[0]
     fish_bottom = _draw_heavy_fish(
         draw,
         canvas,
         summary,
         layout.fish_top,
+        period=period,
         layout=layout,
     )
     _draw_heavy_support(
@@ -3017,7 +3021,7 @@ def render_heavy(
         fish_bottom + 18,
         layout=layout,
     )
-    _draw_heavy_footer(draw, summary, canvas_height, layout=layout)
+    _draw_heavy_footer(draw, summary, canvas_height, period=period, layout=layout)
     return canvas
 
 

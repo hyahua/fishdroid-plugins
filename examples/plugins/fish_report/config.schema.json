@@ -1,4 +1,15 @@
 {
+  "panel_period": {
+    "type": "select",
+    "scope": "global",
+    "label": "面板执行查询的统计时段（不影响群指令）",
+    "default": "今日鱼获",
+    "options": [
+      "今日鱼获",
+      "昨日鱼获",
+      "鱼获周报"
+    ]
+  },
   "style": {
     "type": "select",
     "label": "海报样式（独立页面可预览）",
