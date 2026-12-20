@@ -37,7 +37,7 @@ def handle(ctx):
     mode = data["fishing"]
     bag = {str(x["id"]): x.get("held") for x in ctx["account"].get("items", [])}
     lines = [f'账号 {ctx["uid"]} · {MODES.get(mode, mode)} · 道具管理已接管',
-             "以下仅检查模式与库存，体力药另需体力为 0。"]
+             "以下仅检查模式与库存。体力药按原版时机使用，回满或超出上限需勾选允许溢出。"]
     for key, r in data["better_rules"].items():
         if not any(r.values()):
             continue
@@ -53,7 +53,7 @@ def enabled(p, uid=None):
         return False
     m = h.entries[NAME]
     if (not m.get("signed") or h.config[NAME].get("settings", {}).get("restore_patch")
-            or h.config[NAME]["mode"] != "takeover" or m["version"] != "1.2.2"
+            or h.config[NAME]["mode"] != "takeover" or m["version"] != "1.2.3"
             or not {"panel","read_bag","use_item","control_bait","control_stamina","control_cast","background_task"} <= set(m["permissions"])):
         return False
     uid = uid or p._current_uin()
@@ -103,7 +103,6 @@ def panel(p, uid):
 
 
 def allowed(p, iid, usage, now):
-    from . import item_catalog, parser
     from .item_policy import get_item_policy
     r = rule(get_item_policy(p), p._current_uin(), iid)
     item = p._find_item(str(iid)) or {}
@@ -121,32 +120,9 @@ def allowed(p, iid, usage, now):
                 return False
         if r["daily"] and usage.get("day") == time.strftime("%Y-%m-%d") and usage.get("count", 0) >= r["daily"]:
             return False
-    row = item_catalog.get(iid)
-    if row and row[2] == "restore_stamina":
-        if p.effective_mode() == "rotate" or p._estimated_stamina() != 0 or p._cast_cost() <= 0:
-            return False
-        effect = parser.parse_effect(item.get("effect") or row[3])
-        gain = int((effect.get("values") or {}).get("stamina") or 0)
-        cap = p._effective_stamina_max()
-        return bool(cap and gain > 0 and item.get("held", 0) and item["held"] > 0
-                    and (gain <= cap or (r["overflow"] and not s.get("stamina_overflow_used"))))
     return True
 
 
-def potion(p, items, stamina, cap):
-    from . import item_catalog, parser
-    if stamina != 0:
-        return None
-    choices = []
-    for item in items:
-        if (item.get("held") or 0) <= 0 or not p._can_auto_use(item) or p._is_active_now(item):
-            continue
-        row = item_catalog.get(item["id"])
-        if not row or row[2] != "restore_stamina":
-            continue
-        info = parser.parse_effect(item.get("effect") or row[3])
-        gain = int((info.get("values") or {}).get("stamina") or 0)
-        if gain > 0:
-            choices.append((item, gain))
-    return min(choices, default=None, key=lambda pair: (pair[1] > cap,
-               item_catalog.quality_rank(pair[0]["id"], pair[1]), pair[1], int(pair[0]["id"])))
+def allows_overflow(p, iid):
+    from .item_policy import get_item_policy
+    return rule(get_item_policy(p), p._current_uin(), iid)["overflow"]

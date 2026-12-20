@@ -41,6 +41,7 @@ class Core(RuntimeMixin,ItemsMixin):
     def _effective_stamina_max(self):return self.cap
     def _cast_cost(self):return 15
     def _is_active_now(self,item):return False
+    def _log_event(self,*args):pass
     @property
     def _state(self):return self.s
 p=Core.__new__(Core)
@@ -110,14 +111,51 @@ bait["held"]=9
 assert p._can_auto_equip(bait)
 large=add(16)
 small=add(6)
-def choose(*rows):
-    out=p._best_stamina_item(list(rows),p.energy,p.cap,15,allow_without_shortage=True)
+def choose(*rows,allow=False):
+    out=p._best_stamina_item(list(rows),p.energy,p.cap,15,allow_without_shortage=allow)
     return out[0]["id"] if out else None
 assert choose(large)==None
 save(16,new(overflow=True, reserve=8))
 assert choose(large)==16 and choose(large,small)==6
 p.energy=1
-assert choose(large,small)==None and not p._item_allowed(16)
+assert choose(large,small)==6 and p._item_allowed(16)
+warm=add(13,3)
+p.cap=90
+p.s["stamina_shortage_ts"]=0
+for p.energy in (0,5):
+    assert choose(warm) is None
+p.mode='weave'
+assert choose(warm,allow=True)==13
+p.mode='invert'
+p.s["stamina_shortage_ts"]=time.time()
+for p.energy in (None,15,16):
+    assert choose(warm) is None
+p.energy=5
+assert choose(warm)==13
+save(13,new(reserve=3))
+assert choose(warm) is None
+save(13,new(only="weave"))
+assert choose(warm) is None
+save(13,new())
+p.cap=36
+assert choose(warm)==13
+p.cap=35
+assert choose(warm) is None
+save(13,new(overflow=True))
+assert choose(warm)==13
+save(13,new())
+p.cap=34
+assert choose(warm) is None
+save(13,new(overflow=True))
+assert choose(warm)==13 and choose(warm,small)==6
+p.s["stamina_overflow_used"]=True
+assert choose(warm) is None
+p.s["stamina_overflow_used"]=False
+save(13,new())
+save(16,new())
+exec((HERE/"potion_test.py").read_text("utf8"))
+save(16,new(overflow=True, reserve=8))
+p.cap=100
 p.energy=0
 large["held"]=8
 assert choose(large)==None
@@ -128,6 +166,8 @@ p.mode="invert"
 p.s["stamina_overflow_used"]=True
 assert choose(large)==None
 p.cap=20
+assert choose(small) is None
+p.cap=21
 assert choose(small)==6
 data=get()
 assert data["better_active"] and next(r for r in data["items"] if r["id"]==16)["better"]["overflow"]

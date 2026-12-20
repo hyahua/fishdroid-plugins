@@ -4,7 +4,7 @@
 
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
-| [更好的道具](examples/plugins/better_items/) | 6.1.0 · Android / Windows | 1.2.2 · 兼容 6.1.0 和 6.1.1，支持模式、保留数量、单药溢出和归元追加双生 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
+| [更好的道具](examples/plugins/better_items/) | 6.1.0 · Android / Windows | 1.2.3 · 兼容 6.1.0 和 6.1.1，沿用原版体力药逻辑，支持单药溢出、模式、保留数量和归元追加双生 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.1.0 · Android / Windows | 1.3.0 · 自动查塘、金币优选。启用时默认自动安装切群补丁，首次安装需重启服务 | [下载完整签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [今日鱼获·完整版](examples/plugins/fish_report/) | 6.1.0 | 1.2.8 · 默认安装全群补丁，可设置查询黑名单，识别仍限群 B | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |

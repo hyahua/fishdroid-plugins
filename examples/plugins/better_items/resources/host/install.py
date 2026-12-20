@@ -58,9 +58,17 @@ def changes(root):
             ("from .item_policy import get_item_policy", "from . import better_items\nfrom .item_policy import get_item_policy"),
             ('and self._item_mode(item.get("id")) == "bait"', '''and self._item_mode(item.get("id")) == "bait"
             and (not better_items.enabled(self) or self._item_allowed(item.get("id")))'''),
-            ('        allow_overflow = (', '''        if better_items.enabled(self):
-            return better_items.potion(self, items, stamina, stamina_max)
+            # 保留原版的回执判断、余量、候选排序和用药流程，只替换溢出许可。
+            ('        allow_overflow = (', '''        per_item_overflow = better_items.enabled(self)
         allow_overflow = ('''),
+            ('            if allow_overflow and total <= stamina_max + max_overflow:', '''            if per_item_overflow:
+                if not self._state.get("stamina_overflow_used") and better_items.allows_overflow(self, item["id"]):
+                    overflow.append((item, gain, over))
+            elif allow_overflow and total <= stamina_max + max_overflow:'''),
+            ('                if not self.stamina_overflow_enable:', '''                if per_item_overflow:
+                    reason = ("本轮已溢出过一次，等体力不足后再允许" if self._state.get("stamina_overflow_used")
+                              else "药品未允许溢出，按原版预留 1 点体力")
+                elif not self.stamina_overflow_enable:'''),
             ('上限 {self.stamina_overflow_max}），', """{('单药允许' if better_items.enabled(self) else '上限 '+str(self.stamina_overflow_max))}），""", 2)],
         "app/casting.py": [
             ("from .modes import HARVEST_MIN_GAP", "from . import better_items\nfrom .modes import HARVEST_MIN_GAP"),
@@ -166,9 +174,9 @@ def changes(root):
         "web/ui-12.html": [
             ('>道具列表</button>', '>道具管理</button>'),
             # handle_ui 会重写 ?v=，独立的查询参数让浏览器重新获取补丁脚本。
-            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1202&amp;v='),
-            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1202&amp;v='),
-            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1202&amp;v=')],
+            ('assets/item-list.js?v=', 'assets/item-list.js?bi=1203&amp;v='),
+            ('assets/console-pc.js?v=', 'assets/console-pc.js?bi=1203&amp;v='),
+            ('assets/update-check.js?v=', 'assets/update-check.js?bi=1203&amp;v=')],
         "web/assets/console-pc.js": [
             ("道具列表", "道具管理", None),
             ("overflowText: cfg.stamina_overflow_enable", 'overflowText: cfg.better_items ? "按药品设置" : cfg.stamina_overflow_enable')],
@@ -211,7 +219,7 @@ def changes(root):
             ('      render();\n    }\n\n    async function load', '''      if (better) {
         var hint = document.createElement("div");
         hint.className = "bi-help";
-        hint.textContent = "库存高于保留数才用，限制不影响丢弃。体力药仅在 0 点使用。追加双生需授权群 B。";
+        hint.textContent = "库存高于保留数才用，限制不影响丢弃。体力药按原版时机使用，回满或超出上限需允许溢出。追加双生需授权群 B。";
         mask.querySelector(".il-rows").before(hint);
       }
       render();
