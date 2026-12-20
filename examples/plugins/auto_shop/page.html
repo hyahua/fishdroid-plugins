@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商店道具图鉴</title>
+<style>
+*{box-sizing:border-box}
+body{--ink:#163a3a;--muted:#506768;--line:#cddfdb;--paper:#f4f9f8;--card:white;--accent:#006f61;--tint:#dff4ec;
+ margin:0;color:var(--ink);background:var(--paper);font:14px/1.45 system-ui,sans-serif;
+ height:100vh;padding:10px;display:flex;flex-direction:column;gap:7px}
+@media(prefers-color-scheme:dark){
+ body{--ink:#effbf7;--muted:#b2c9c6;--line:#385652;--paper:#142523;--card:#1e3330;--accent:#83e1c8;--tint:#244840;color-scheme:dark}}
+header,nav,footer,.tools,label{display:flex;gap:6px;align-items:center}
+header,.tools{justify-content:space-between}
+header strong{font-size:16px;letter-spacing:.04em}
+small,output{font-size:12px;color:var(--muted)}
+input,button,select{min-width:0;color:inherit;font:inherit;font-size:13px;background:var(--card);
+ border:1px solid var(--line);border-radius:8px;min-height:34px;padding:4px 7px}
+button,label,select{cursor:pointer}
+button{color:var(--accent);font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+input[type=search],#ids{flex:1}
+select{max-width:44%}
+.tools button{font-size:12px;min-height:30px;padding:3px 6px}
+output{margin-right:auto}
+main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));align-content:start;gap:6px}
+label{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px;gap:9px}
+label:has(:checked){background:var(--tint);border-color:var(--accent)}
+input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:#007d69}
+label>span{flex:1}
+label small{display:block;margin-top:2px}
+em{font:600 12px system-ui;color:var(--accent);background:var(--tint);padding:2px 5px;
+ border-radius:5px;display:inline-block;margin-right:5px}
+i{font:12px system-ui;color:var(--muted);margin-left:6px}
+#ids{font-variant-numeric:tabular-nums}
+p{margin:14px 0;text-align:center;color:var(--muted)}
+</style>
+<header><strong>道具图鉴</strong><small>仅供选品 · 非今日货架</small></header>
+<nav>
+ <input id="search" type="search" aria-label="搜索道具" placeholder="编号、名称或效果">
+ <select id="category" aria-label="道具分类"><option value="">全部分类</option><option>体力药</option><option>免体力药</option><option>护符</option><option>鱼饵</option><option>其他消耗品</option></select>
+</nav>
+<div class="tools"><output aria-live="polite"></output>
+ <button id="all">全选结果</button><button id="clear">清空</button>
+</div>
+<main aria-label="道具列表"></main>
+<footer><input readonly id="ids" aria-label="已选编号" placeholder="勾选后生成编号"><button id="select">选中编号</button></footer>
+<small>复制编号到「购买清单」并保存。这里的勾选仅供临时使用。</small>
+<script>
+"use strict";
+// 来源为 FishDroid 6.4.0 app.item_catalog 的可见条目。
+const items = [
+  [1,"东方蛇油","体力药","体力恢复","立即恢复 50 点体力"],
+  [2,"浮光露","免体力药","免消耗","下次普通抛竿不消耗体力（技能抛竿除外）"],
+  [3,"麝香鱼饵","鱼饵","稀有度/尺寸","装备期间不会钓到稀有度低于「稀有」的鱼"],
+  [4,"聚宝饵","鱼饵","收益","抛竿金币收益 +50%"],
+  [5,"引潮饵","鱼饵","稀有度/尺寸","稀有度提升概率 +15%"],
+  [6,"凝露","体力药","体力恢复","立即恢复 20 点体力"],
+  [7,"稳鳞","其他消耗品","稀有度/尺寸","接下来 3 次抛竿不会钓到稀有度低于「罕见」的鱼"],
+  [8,"长明","免体力药","免消耗","接下来 3 次普通抛竿不消耗体力（技能抛竿除外）"],
+  [9,"点金","其他消耗品","收益","接下来 3 次抛竿金币收益 +30%"],
+  [10,"观星","其他消耗品","稀有度/尺寸","接下来 3 次抛竿稀有度提升概率 +10%"],
+  [11,"压舱饵","鱼饵","稀有度/尺寸","抛竿渔获尺寸不低于该鱼最大尺寸的 80%"],
+  [12,"蜕壳饵","鱼饵","转化","抛竿有 35% 概率把非鱼类转化为鱼类"],
+  [13,"温石","体力药","体力恢复","立即恢复 30 点体力"],
+  [14,"潮息","体力药","体力恢复","立即恢复 60 点体力"],
+  [15,"沉眠盐","体力药","体力恢复","立即恢复 120 点体力"],
+  [16,"归墟髓","体力药","体力恢复","立即恢复 240 点体力"],
+  [17,"拾光","免体力药","免消耗","接下来 2 次普通抛竿不消耗体力（技能抛竿除外）"],
+  [18,"夜航","免体力药","免消耗","接下来 4 次普通抛竿不消耗体力（技能抛竿除外）"],
+  [19,"逆流","免体力药","免消耗","接下来 6 次普通抛竿不消耗体力（技能抛竿除外）"],
+  [20,"忘机","免体力药","免消耗","下次抛竿不消耗体力（技能抛竿同样生效）"],
+  [21,"铜锈","其他消耗品","收益","接下来 3 次抛竿金币收益 +20%"],
+  [22,"金砂","其他消耗品","收益","接下来 3 次抛竿金币收益 +40%"],
+  [23,"遗珠","其他消耗品","收益","接下来 3 次抛竿金币收益 +50%"],
+  [24,"秘藏","其他消耗品","收益","接下来 3 次抛竿金币收益 +65%"],
+  [25,"残页","其他消耗品","收益","接下来 3 次抛竿经验收益 +20%"],
+  [26,"灯芯","其他消耗品","收益","接下来 3 次抛竿经验收益 +40%"],
+  [27,"静水","其他消耗品","收益","接下来 3 次抛竿业力收益 +50%"],
+  [28,"潮信","其他消耗品","收益","接下来 3 次抛竿业力收益 +100%"],
+  [29,"蚀月","其他消耗品","收益","接下来 3 次抛竿灵视收益 +50%"],
+  [30,"星屑","其他消耗品","收益","接下来 3 次抛竿灵视收益 +100%"],
+  [31,"顺风","其他消耗品","咬钩/冷却","接下来 3 次抛竿咬钩速度 +20%"],
+  [32,"静息","其他消耗品","咬钩/冷却","接下来 3 次抛竿技能冷却速度 +20%（加速后 CD = 原 CD ÷ 1.20）"],
+  [33,"微光","其他消耗品","稀有度/尺寸","接下来 3 次抛竿稀有度提升概率 +5%"],
+  [34,"引渡","其他消耗品","转化","接下来 3 次抛竿有 12% 概率把非鱼类转化为鱼类"],
+  [35,"溯洄","其他消耗品","稀有度/尺寸","接下来 2 次抛竿渔获尺寸不低于该鱼最大尺寸的 60%"],
+  [36,"衔尾","其他消耗品","转化","接下来 2 次抛竿有 35% 概率把非鱼类转化为鱼类"],
+  [37,"缚鳞","其他消耗品","稀有度/尺寸","接下来 2 次抛竿不会钓到稀有度低于「稀有」的鱼"],
+  [38,"沉舟","其他消耗品","稀有度/尺寸","接下来 2 次抛竿稀有度提升概率 +12%"],
+  [39,"碎金饵","鱼饵","收益","抛竿金币收益 +25%"],
+  [40,"沉银饵","鱼饵","收益","抛竿金币收益 +40%"],
+  [41,"残饵","鱼饵","收益","抛竿经验收益 +30%"],
+  [42,"拾遗饵","鱼饵","收益","抛竿业力收益 +40%"],
+  [43,"麝月饵","鱼饵","稀有度/尺寸","装备期间不会钓到稀有度低于「罕见」的鱼"],
+  [44,"深压饵","鱼饵","稀有度/尺寸","抛竿渔获尺寸不低于该鱼最大尺寸的 70%"],
+  [45,"脱壳饵","鱼饵","转化","抛竿有 20% 概率把非鱼类转化为鱼类"],
+  [46,"潮引饵","鱼饵","稀有度/尺寸","抛竿稀有度提升概率 +8%"],
+  [47,"拾骸","护符","护符","永久生效：抛竿经验收益 +10%"],
+  [48,"归元","其他消耗品","其他","立即跳过 2 小时：所有技能 CD 前进 2 小时，并回复 2 小时体力（按当前体力恢复速度折算）"],
+  [49,"招魂","其他消耗品","灵视/业力恢复","立即恢复 30 点业力"],
+  [50,"神迹图腾","其他消耗品","收益","下次抛竿金币与经验收益 ×10"],
+  [51,"星孔","护符","护符","永久生效：宝石孔位 +1"],
+  [52,"摘星","其他消耗品","特殊/手动","自选拆除一颗已镶嵌的宝石"],
+  [53,"换宿","其他消耗品","特殊/手动","自选调换两颗已镶嵌宝石的位置"],
+  [61,"复眼","其他消耗品","掉落","下次掉落的道具数量翻倍（只影响下一次掉落）"],
+  [62,"不可名状之物","其他消耗品","灵视/业力恢复","立即恢复 20 点灵视"],
+  [63,"夜潮碎屑","其他消耗品","灵视/业力恢复","立即恢复 10 点灵视"],
+  [64,"渊中低语","其他消耗品","灵视/业力恢复","立即恢复 50 点灵视"],
+  [65,"蠕动的书页","其他消耗品","灵视/业力恢复","立即恢复 120 点灵视"],
+  [66,"星之彩","其他消耗品","灵视/业力恢复","立即恢复 300 点灵视"],
+  [67,"溺神之鳞","其他消耗品","稀有度/尺寸","下次抛竿稀有度不低于「传说」（红色危险）"],
+  [68,"抄网","护符","护符","永久生效：渔获掉落道具的概率 +10%"],
+  [69,"鳞匣","护符","护符","永久生效：每钓到神话(6★)渔获，额外掉落 1 个「溺神之鳞」"],
+  [70,"铜权","护符","护符","永久生效：抛竿金币收益 +10%"],
+  [71,"鲸骨裂钩","护符","护符","永久生效：渔获尺寸下限 60%，但有 5% 概率脱钩"],
+  [72,"渡鸦配饰","护符","护符","永久生效：鱼塘天气效果翻倍"],
+  [73,"鹤羽挂饰","护符","护符","永久生效：渔获稀有度不低于「罕见」，但金币收益 -20%"],
+  [74,"沉锚","护符","护符","永久生效：稀有度提升概率 +10%，但每次抛竿额外消耗 2 点体力"],
+  [75,"重铅","护符","护符","永久生效：每次抛竿收益 ×1.1 倍，但体力上限 -20、技能冷却时间 +8%（原 CD × 1.08）"],
+  [76,"念珠","护符","护符","永久生效：抛竿业力收益 +50%"],
+  [77,"灯笼","护符","护符","永久生效：抛竿灵视收益 +50%"],
+  [78,"水囊","护符","护符","永久生效：体力上限 +30，但技能冷却时间 +8%（原 CD × 1.08）"],
+  [79,"沙漏","护符","护符","永久生效：技能冷却时间 -8%（原 CD × 0.92）"],
+  [80,"星盘","护符","护符","永久生效：稀有度提升概率 +4%"],
+  [81,"浮标","护符","护符","永久生效：抛竿有 8% 概率把非鱼类转化为鱼类"],
+  [88,"寻宝罗盘","其他消耗品","掉落","接下来 3 次抛竿掉落率 +15%"],
+  [89,"星图残片","其他消耗品","咬钩/冷却","接下来 3 次抛竿咬钩速度 +30%"],
+  [90,"潮汐沙漏","其他消耗品","咬钩/冷却","接下来 3 次抛竿技能冷却速度 +35%（加速后 CD = 原 CD ÷ 1.35）"],
+  [91,"透镜光","其他消耗品","转化","接下来 2 次抛竿有 40% 概率把非鱼类转化为鱼类"],
+  [92,"旧世遗物","其他消耗品","收益","下次抛竿金币与经验收益 ×2"],
+  [93,"无光之鳞","其他消耗品","稀有度/尺寸","下次抛竿稀有度不低于「稀有」"],
+  [94,"拾荒者的罗网","护符","护符","永久生效：渔获掉落道具的概率 +5%，但金币收益 -8%"],
+  [95,"狐狸尾巴毛","护符","护符","永久生效：抛竿收益 +8%"],
+  [96,"定海针","护符","护符","永久生效：渔获尺寸不低于该鱼最大尺寸的 25%"],
+  [97,"引星坠","其他消耗品","稀有度/尺寸","接下来 1 次抛竿不会钓到 1★、2★ 的鱼"],
+  [99,"夜航灯","护符","护符","永久生效：事件分支概率 +5%"],
+  [102,"呓语螺","其他消耗品","特殊/手动","特殊商店门票：手动打开鱼人集市，禁止自动使用"],
+  [103,"谵妄图腾","其他消耗品","特殊/手动","珍贵道具：手动从七颗随机宝石中选择一颗镶嵌（需空余孔位），禁止自动使用"],
+  [104,"罐装净潮","其他消耗品","特殊/手动","立即清除当前所有负面状态"]
+];
+const find = selector => document.querySelector(selector);
+const list = find("main"), category = find("#category"), search = find("#search");
+const ids = find("#ids"), selected = new Set();
+let results = [];
+function update() {
+  ids.value = [...selected].sort((a,b)=>a-b).join(",");
+  find("output").textContent = results.length+" 种 · 已选 "+selected.size;
+  find("#clear").disabled = find("#select").disabled = !selected.size;
+  find("#all").disabled = results.every(([id])=>selected.has(id));
+}
+function render() {
+  const q = search.value.trim();
+  results = items.filter(([id,name,group,kind,effect]) =>
+    (!category.value || category.value===group) &&
+    (/^[0-9]+$/.test(q) ? String(id)===q : [name,group,kind,effect].some(v=>v.includes(q))));
+  list.replaceChildren();
+  for (const [id,name,group,kind,effect] of results) {
+    const row = document.createElement("label"), check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = selected.has(id);
+    check.onchange = () => {
+      if(check.checked) selected.add(id);
+      else selected.delete(id);
+      update();
+    };
+    const text = document.createElement("span");
+    for(const [tag,value] of [["em","#"+id],["b",name],["i",group],["small",effect||kind]]) {
+      const node = document.createElement(tag);
+      node.textContent = value;
+      text.append(node);
+    }
+    row.append(check,text);
+    list.append(row);
+  }
+  if(!results.length) list.appendChild(document.createElement("p")).textContent = "没有匹配道具，请换个分类或关键词";
+  list.scrollTop = 0;
+  update();
+}
+search.oninput = category.onchange = render;
+find("#all").onclick = () => { for(const [id] of results) selected.add(id); render(); };
+find("#clear").onclick = () => { selected.clear(); render(); };
+find("#select").onclick = ids.onclick = () => { ids.focus(); ids.select(); };
+render();
+</script>
+</html>

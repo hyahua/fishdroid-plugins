@@ -3,10 +3,14 @@
   "plugins": [
     {
       "api_version": 4,
-      "min_core_version": "6.1.2",
+      "min_core_version": "6.4.0",
+      "requires_capabilities": {
+        "plugin_ui": 1,
+        "shop_plan": 1
+      },
       "id": "auto_shop",
       "name": "自动商店",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "platforms": [
         "windows",
         "android"
@@ -24,11 +28,63 @@
         "read_bag",
         "read_stats",
         "read_images",
-        "read_messages"
+        "read_messages",
+        "write_settings",
+        "custom_page"
       ],
       "storage": "persistent",
-      "size": 3002,
-      "sha256": "e028c2ad0761ed55891e0c17291fb0e4da478abb6eadb426606872b32a8c837f",
+      "navigation": "商店道具图鉴",
+      "actions": {
+        "add_stamina": {
+          "scope": "account",
+          "label": "加体力药 · 6 种",
+          "write": [
+            "whitelist"
+          ],
+          "hint": "将 6 种体力药合并到所选账号的白名单，保留原有道具。该账号将单独设置，不再继承公共清单。生效后可能自动花费金币。"
+        },
+        "add_free": {
+          "scope": "account",
+          "label": "加免体力药 · 6 种",
+          "write": [
+            "whitelist"
+          ],
+          "hint": "将 6 种免体力药合并到所选账号的白名单，保留原有道具。该账号将单独设置，不再继承公共清单。生效后可能自动花费金币。"
+        },
+        "add_charm": {
+          "scope": "account",
+          "label": "加护符 · 20 种",
+          "write": [
+            "whitelist"
+          ],
+          "hint": "将 20 种护符合并到所选账号的白名单，保留原有道具。该账号将单独设置，不再继承公共清单。生效后可能自动花费金币。"
+        }
+      },
+      "ui": {
+        "version": 1,
+        "description": "每天零点共享货架，各账号按单价从低到高购买。支持按名称选道具或按类别添加。",
+        "quick": [
+          "$panel",
+          "$page"
+        ],
+        "groups": [
+          {
+            "title": "购买清单",
+            "fields": [
+              "whitelist"
+            ]
+          }
+        ],
+        "fields": {
+          "whitelist": {
+            "control": "items",
+            "label": "白名单",
+            "hint": "按名称或编号勾选，留空不买。高级设置可为单号另选。启用后可能立即补购，最多花完余额。"
+          }
+        }
+      },
+      "size": 10932,
+      "sha256": "42864543a67b6d60cd3b438524d82781b4fd64b62f4ab4b4e760e1c6bda26985",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip"
     },
     {
