@@ -1,0 +1,32 @@
+const fs=require("fs"), {JSDOM}=require("jsdom"), assert=require("node:assert/strict");
+const file=fs.readFileSync(process.argv[2],"utf8").replaceAll("\r\n","\n");
+const start=file.indexOf(';(()=>{\n  const link=document.querySelector(".ui-12 .nav [data-view-link=settings]");');
+assert(start>=0);
+const code=file.slice(start,file.indexOf("/* Separate, opt-in component updates.",start));
+const fixture=JSON.parse(fs.readFileSync(0,"utf8"));
+async function test(width){
+ const dom=new JSDOM('<body class="ui-12"><div class="nav"><a data-view-link="settings">设置</a></div>',{runScripts:"outside-only",url:"http://localhost/"});
+ const w=dom.window,d=w.document,errors=[];
+ w.innerWidth=width;
+ w.matchMedia=()=>({matches:width<760});
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false};
+ w.alert=x=>errors.push(String(x));
+ w.confirm=()=>true;
+ w.fetch=async url=>({ok:true,json:async()=>structuredClone(url.startsWith("/api/items")?fixture.items:fixture.plugins)});
+ w.eval(fs.readFileSync(process.argv[3],"utf8"));
+ w.eval(code);
+ await d.querySelector("#plugins530").onclick({preventDefault(){}});
+ const button=s=>[...d.querySelectorAll("button")].find(b=>b.textContent===s);
+ assert(button("查看结果") && button("道具管理"),errors.join());
+ await button("道具管理").onclick();
+ assert(d.querySelector('[data-field="watch"]'),errors.join());
+ assert.equal(d.querySelectorAll(".stats640 b").length,6);
+ assert(d.querySelectorAll(".statsBox640 progress").length>=1);
+ await button("打开道具管理").onclick();
+ await new Promise(r=>setImmediate(r));
+ assert(d.querySelector("[data-bi=wangji]"),errors.join());
+ assert(!errors.length,errors.join());
+ dom.window.close();
+}
+(async()=>{for(const width of [320,390,1280])await test(width); console.log("OK plugin center controls 320, 390 and 1280")})();

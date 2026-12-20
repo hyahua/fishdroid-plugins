@@ -33,10 +33,10 @@
     },
     {
       "api_version": 4,
-      "min_core_version": "6.1.0",
+      "min_core_version": "6.4.0",
       "id": "better_items",
       "name": "更好的道具",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "platforms": [
         "windows",
         "android"
@@ -44,10 +44,7 @@
       "scope": "account",
       "mode": "takeover",
       "events": [
-        "on_start",
-        "on_panel",
-        "on_task_error",
-        "on_task_done"
+        "on_panel"
       ],
       "permissions": [
         "panel",
@@ -60,8 +57,54 @@
       ],
       "hot_reload": true,
       "install_patch": true,
-      "size": 28091,
-      "sha256": "b21e03314bd1c3e0c5e2bb25e4259cb2fc82c10b96e7010f8125b1ff260d5b83",
+      "requires_capabilities": {
+        "plugin_ui": 1
+      },
+      "ui": {
+        "version": 1,
+        "description": "按账号管理道具的使用模式、保留数和溢出许可。点「道具管理」编辑规则，点「查看结果」检查当前背包和限制。",
+        "quick": [
+          "$panel"
+        ],
+        "groups": [
+          {
+            "title": "背包概览",
+            "fields": [
+              "show_stock",
+              "watch"
+            ]
+          },
+          {
+            "title": "道具接管",
+            "fields": [
+              "install_patch",
+              "restore_patch"
+            ],
+            "advanced": true
+          }
+        ],
+        "fields": {
+          "show_stock": {
+            "hint": "只读取最近一次背包记录，不会发送游戏指令。"
+          },
+          "watch": {
+            "control": "items",
+            "when": {
+              "key": "show_stock",
+              "equals": true
+            },
+            "hint": "按名称或编号选择，最多显示 12 种。留空查看体力道具、忘机和归元。"
+          },
+          "install_patch": {
+            "hint": "安装完成后生效。关闭后所有账号使用主程序内置规则。"
+          },
+          "restore_patch": {
+            "hint": "暂停时保留现有设置。取消暂停即可恢复接管。卸载时才会还原安装文件。"
+          }
+        }
+      },
+      "size": 22307,
+      "sha256": "a2e47d8dcda3c52e2c2fcc8e0b3d5de27d58eb40a81cfb1268d5dd19117691a1",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip"
     },
     {

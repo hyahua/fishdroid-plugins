@@ -2,10 +2,13 @@ const {JSDOM}=require("jsdom");
 const fs=require("fs"),assert=require("node:assert/strict");
 const dom=new JSDOM("<html><head></head><body></body></html>",{runScripts:"outside-only"});
 const w=dom.window,d=w.document,data=JSON.parse(fs.readFileSync(0,"utf8"));
-let post, errors=[];
+let post, errors=[],conflict=false,reads=0;
 w.confirm=()=>true;
 w.fetch=async (url,opts)=>{
- if(opts.method==="POST")post=JSON.parse(opts.body);
+ if(opts.method==="POST"){
+   post=JSON.parse(opts.body);
+   if(conflict)return {status:409,json:async()=>({error:"changed"})};
+ }else reads++;
  return {json:async()=>JSON.parse(JSON.stringify(data))};
 };
 w.eval(fs.readFileSync(process.argv[2],"utf8"));
@@ -49,5 +52,19 @@ setImmediate(()=>{
  assert.equal(post.items[20].mode,undefined);
  assert.equal(post.items[48].mode,undefined);
  assert.equal(post.items[16].mode,"inherit");
- console.log("DOM controls, sorting, save and inheritance OK");
+ setImmediate(()=>{
+   conflict=true;
+   w.ItemListUI.open({uin:"11",toast:s=>errors.push(s)});
+   setImmediate(()=>{
+     edit(1,"reserve","12");
+     const before=reads;
+     q("[data-save]").click();
+     setImmediate(()=>{
+       assert.equal(reads,before+1);
+       assert(errors.some(x=>x.includes("重新编辑")));
+       assert.notEqual(q('[data-id="1"][data-bi="reserve"]').value,"12");
+       console.log("DOM controls, sorting, save, inheritance and 409 reload OK");
+     });
+   });
+ });
 });

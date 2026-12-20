@@ -1,12 +1,22 @@
 {
+  "show_stock": {
+    "label": "显示库存对比",
+    "type": "boolean",
+    "default": true
+  },
+  "watch": {
+    "label": "关注道具",
+    "type": "string",
+    "default": ""
+  },
   "install_patch": {
-    "label": "启用时检查并补装道具补丁（修改主程序，支持时自动重启控制台）",
+    "label": "接入道具规则",
     "type": "boolean",
     "scope": "global",
     "default": true
   },
   "restore_patch": {
-    "label": "仅还原补丁（优先于安装，完成后请重启服务，正常卸载无需勾选）",
+    "label": "暂停接管",
     "type": "boolean",
     "scope": "global",
     "default": false

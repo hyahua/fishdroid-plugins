@@ -15,36 +15,68 @@ def passes(rule, mode, held):
 
 
 def handle(ctx):
-    event = ctx.get("event", "on_panel")
-    if ctx.get("debug"):
+    """面板只读，不查询游戏，不在启动或普通保存时修改程序。"""
+    if ctx.get("debug") or ctx.get("event", "on_panel") != "on_panel":
         return {}
-    if event == "on_task_error":
-        return {"panel": "补丁检查失败，请查看插件日志。"}
-    if event == "on_task_done":
-        ctx["state"]["last_check"] = ctx["data"].get("result", "")
-        return {}
+    data = ctx.get("data", {})
+    enhanced = ctx.get("api_versions", {}).get("plugin_ui", 0) >= 1
+    if ctx.get("mode", "takeover") != "takeover" or "better_rules" not in data:
+        result = {"panel": "当前账号未接管。请检查安装任务、接管模式、账号和群 A 授权。"}
+        if enhanced:
+            result["ui"] = {}
+        return result
+    mode, rules = data["fishing"], data["better_rules"]
+    names = data.get("names", {})
     settings = ctx.get("settings", {})
-    if ctx.get("mode", "takeover") != "takeover":
-        return {"panel": "请选择接管模式并授权账号和群 A。"}
-    if event == "on_start":
-        if settings.get("restore_patch") or settings.get("install_patch", True):
-            return {"job": {"check_patch": True}, "panel": "正在检查道具补丁…"}
-        return {"panel": "自动安装已关闭。"}
-    data = ctx["data"]
-    if "better_rules" not in data:
-        status = ctx.get("state", {}).get("last_check", "")
-        return {"panel": status + "\n尚未接管。请确认已重启服务，授权此账号和群 A，再打开账号列表 → 道具管理。"}
-    mode = data["fishing"]
-    bag = {str(x["id"]): x.get("held") for x in ctx["account"].get("items", [])}
-    lines = [f'账号 {ctx["uid"]} · {MODES.get(mode, mode)} · 道具管理已接管',
-             "以下仅检查模式与库存。体力药按原版时机使用，回满或超出上限需勾选允许溢出。"]
-    for key, r in data["better_rules"].items():
-        if not any(r.values()):
-            continue
-        ok = passes(r, mode, bag.get(key))
-        suffix = " · 可溢出" if r.get("overflow") else ""
-        lines.append(f'{key}  {MODES[r["only"]]} · 库存 {bag.get(key, "未知")} / 保留 {r["reserve"]}{suffix} · {"通过" if ok else "受限"}')
-    return {"panel": "\n".join(lines)[:1000]}
+    bag = {str(it["id"]): it["held"] for it in ctx["account"].get("items", [])
+           if type(it.get("held")) is int and 0 <= it["held"] <= 10**12}
+    def labels(key):
+        return names.get(key) or "道具 " + key
+    active = {k:r for k,r in rules.items() if any(r.values())}
+    stats = []
+    def stat(key, value):
+        stats.append({"label": key, "value": value})
+    stat("钓鱼模式", MODES.get(mode, "未知"))
+    stat("有扩展设置", len(active))
+    stat("允许溢出", sum(bool(r.get("overflow")) for r in active.values()))
+    stat("忘机追加", "开" if rules.get("20", {}).get("wangji") else "关")
+    stat("归元双生", "开" if rules.get("48", {}).get("twin") else "关")
+    lines = ["道具管理已接管 · " + stats[0]["value"],
+             "仅核对模式和保留数量。允许溢出、忘机和归元仍须满足使用条件。"]
+    limited = 0
+    for key, r in active.items():
+        held = bag.get(key)
+        tags = []
+        if r["only"]:
+            tags.append("仅" + MODES[r["only"]])
+        if r["reserve"]:
+            tags.append("保留 " + str(r["reserve"]))
+        for flag, name in (("overflow","可溢出"), ("wangji","追加编织双生"), ("twin","追加双生")):
+            if r.get(flag):
+                tags.append(name)
+        if r["only"] and r["only"] != mode:
+            tags.append("模式不符")
+            limited += 1
+        elif r["reserve"] and held is None:
+            tags.append("库存未知")
+        elif not passes(r, mode, held):
+            tags.append("库存受限")
+            limited += 1
+        lines.append(f'{labels(key)} · 库存 {held if held is not None else "未知"} · ' + " / ".join(tags or ["其他限制"]))
+    stat("模式或库存受限", limited)
+    ui = {"stats": stats}
+    if settings.get("show_stock", True):
+        raw = settings.get("watch", "").strip() or "1,6,13,14,15,16,17,18,19,20,48"
+        ids = list(dict.fromkeys(k.strip() for k in raw.split(",") if k.strip()))
+        chart = [{"label": labels(k)[:40], "value": bag[k]} for k in ids[:12] if k in rules and k in bag]
+        if chart:
+            ui["chart"] = chart
+        if len(ids) > 12 or len(chart) < len(ids):
+            lines.insert(1, "对比只列前 12 种中有库存记录的道具，缺少记录不代表库存为零。")
+    result = {"panel": "\n".join(lines)[:1000]}
+    if enhanced:
+        result["ui"] = ui
+    return result
 
 
 def enabled(p, uid=None):
@@ -53,7 +85,7 @@ def enabled(p, uid=None):
         return False
     m = h.entries[NAME]
     if (not m.get("signed") or h.config[NAME].get("settings", {}).get("restore_patch")
-            or h.config[NAME]["mode"] != "takeover" or m["version"] != "1.3.0"
+            or h.config[NAME]["mode"] != "takeover" or m["version"] != "1.4.0"
             or not {"panel","read_bag","use_item","control_bait","control_stamina","control_cast","background_task"} <= set(m["permissions"])):
         return False
     uid = uid or p._current_uin()
@@ -99,7 +131,9 @@ def panel(p, uid):
     token = p._UIN.set(uid)
     try:
         store = get_item_policy(p)
-        return dict(fishing=p.fishing_mode(), better_rules={str(i):rule(store, uid, i) for i in UI_ITEM_IDS})
+        from . import item_catalog
+        return dict(fishing=p.fishing_mode(), names={str(i):item_catalog.get(i)[0] for i in UI_ITEM_IDS},
+                    better_rules={str(i):rule(store, uid, i) for i in UI_ITEM_IDS})
     finally:
         p._UIN.reset(token)
 

@@ -13,25 +13,16 @@ version, module = load_core(root)
 ph = module("Plugins")
 ItemsMixin = module("ItemsMixin").ItemsMixin
 RuntimeMixin = module("RuntimeMixin").RuntimeMixin
-modern=version.startswith(("6.2.", "6.3."))
-if modern or version=="6.1.2":
-    from app.main import Main, ConsolePlugins
-    assert issubclass(Main,module("ShopMixin").ShopMixin)
-    assert issubclass(ConsolePlugins,ph.Plugins)
-    assert Main._best_stamina_item is ItemsMixin._best_stamina_item
-    assert Main._item_allowed is RuntimeMixin._item_allowed
-from app import better_lifecycle as lc, item_catalog as cat
-if modern:
-    from app import better_wangji as b
-    Extension=module("ItemBindings").ItemExtensionMixin
-    Manager=ConsolePlugins
-else:
-    from app import better_items as b
-    class Extension:pass
-    Manager=ph.Plugins
+from app.main import Main, ConsolePlugins
+assert issubclass(ConsolePlugins,ph.Plugins)
+assert Main._best_stamina_item is ItemsMixin._best_stamina_item
+assert Main._item_allowed is RuntimeMixin._item_allowed
+from app import better_lifecycle140 as lc, item_catalog as cat, better_rules140 as b
+Extension=module("ItemBindings").ItemExtensionMixin
+Manager=ConsolePlugins
 from app.item_policy import get_item_policy
 from app.webui import items_api
-list_js="test-items.js" if modern else next(n for n in lc.FILES if "/item-list" in n)
+list_js="test-items.js"
 package=root/"plugins"/(lc.PACKAGE+".zip")
 m=ph.unpack(package.read_bytes(),root/"plugins",version,"android" if "--android" in sys.argv else "windows")
 assert m["trusted"] and m["signed"]
@@ -69,15 +60,14 @@ h.entries={b.NAME:m}
 cfg=dict(enabled=True,mode="takeover",accounts=["11"])
 h.config={b.NAME:cfg}
 h.subs={"on_panel":[b.NAME]}
-if modern:
-    import zipfile
-    from types import SimpleNamespace
-    h.legacy=b
-    h.item_sources={"11":(b.NAME,None)}
-    ui=SimpleNamespace(middlewares=[])
-    h.bind_items_ui(ui)
-    with zipfile.ZipFile(package) as archive:
-        (root/list_js).write_text(module("ItemBindings").legacy_ui(archive),encoding="utf8")
+import zipfile
+from types import SimpleNamespace
+h.legacy=b
+h.item_sources={"11":(b.NAME,None)}
+ui=SimpleNamespace(middlewares=[])
+h.bind_items_ui(ui)
+with zipfile.ZipFile(package) as archive:
+    (root/list_js).write_text(module("ItemBindings").legacy_ui(archive),encoding="utf8")
 store=get_item_policy(p)
 def add(i,count=10):
     row=dict(id=i,name=cat.get(i)[0],effect=cat.get(i)[3],held=count)
@@ -101,7 +91,7 @@ def resolve(coro):
 def request(method,handler):
     req.method=method
     req.path="/api/items"
-    return resolve(ui.middlewares[0](req,handler) if modern else handler(req))
+    return resolve(ui.middlewares[0](req,handler))
 def save(i,rule,scope="account",status=200):
     req.body=dict(uin="11",scope=scope,items={str(i):rule})
     res=request("POST",items_api.handle_items_save)
@@ -201,7 +191,14 @@ data=get()
 assert data["better_active"] and next(r for r in data["items"] if r["id"]==16)["better"]["overflow"]
 ctx={"uid":"11","data":b.panel(p,"11"),"account":{"items":p.s["items"]}}
 assert "可溢出" in b.handle(ctx)["panel"]
-ctx.update(event="on_panel",state={})
+ctx.update(event="on_panel",state={},api_versions={"plugin_ui":1})
+ctx["settings"]={"watch":"16,16,999999,20"}
+answer=ph.v4.panel_ui(m,b.handle(ctx)["ui"])
+assert len(answer["stats"])==6 and len(answer["chart"])==1,answer
+assert answer["chart"][0]["label"]=="归墟髓"
+ctx["settings"]["show_stock"]=False
+assert "chart" not in b.handle(ctx)["ui"]
+assert b.handle(dict(event="on_start"))=={}
 packet=dict(instance=[b.NAME,"11"],context=ctx,sha256=m["sha256"],path=str(package))
 worker=subprocess.run([sys.executable,"-I","-S","-B",str(ph.__file__)],
                       input=json.dumps(packet).encode()+b"\n",capture_output=True,check=True,timeout=10)
@@ -224,8 +221,7 @@ async def restart():
     p._accounts = {"11": p.s,"12": {}}
     p.anchor_entries = p.hubs = {}
     p.plugins = manager
-    if modern:
-        p.cmd_cast=p._tick_one=p._process_received=lambda *a:None
+    p.cmd_cast=p._tick_one=p._process_received=lambda *a:None
     assert manager.config[b.NAME]["enabled"]
     manager.start()
     try:
@@ -233,8 +229,33 @@ async def restart():
             await asyncio.sleep(.05)
             if not manager.jobs and all(t.done() for t in manager.runners.values()):
                 break
-        assert "已就绪" in manager.cards.get(b.NAME,""), list(manager.logs)[-5:]
+        row=manager.view()["plugins"][0]
+        assert row["item_status"]=="已接入本体道具接口",row.get("item_status")
+        assert row["manifest"]["memory_binding"]
+        assert "memory_binding" not in manager.entries[b.NAME]
+        assert manager.legacy is b
         assert b.enabled(p,"11") and b.enabled(p,"12")
+        await manager.dispatch("on_panel","11",{},only=b.NAME)
+        row=manager.view()["plugins"][0]
+        assert len(row["ui"].get("stats",[]))==6,(row["panel"],list(manager.logs)[-4:])
+        if "--ui" in sys.argv:
+            subprocess.run(["node",str(HERE/"center.cjs"),str(root/"web/assets/update-check.js"),
+                            str(root/list_js)],input=json.dumps(dict(plugins=manager.view(),items=data)).encode(),check=True)
+        async def configure(**kw):
+            conf=dict(enabled=True,accounts=["11","12"],mode="takeover",settings={},groups={},overrides={})
+            conf.update(kw)
+            await manager.change(dict(action="save",id=b.NAME,confirm=m["sha256"],config=conf))
+        await configure(groups={"11":[]},overrides={"12":{"show_stock":False}})
+        assert not b.enabled(p,"11") and b.enabled(p,"12")
+        await manager.dispatch("on_panel","12",{},only=b.NAME)
+        assert "chart" not in manager.view()["plugins"][0]["ui"]
+        await configure(accounts=["11"])
+        assert b.enabled(p,"11") and not b.enabled(p,"12")
+        await configure(settings={"restore_patch":True})
+        assert not b.enabled(p,"11")
+        await configure()
+        assert b.enabled(p,"11") and b.enabled(p,"12")
+        print("OK plugin_ui v1, panel dispatch, overrides, groups, revocation and resume")
         await manager.change(dict(action="save",id=b.NAME,config=dict(enabled=False)))
         assert not b.enabled(p,"11") and (root/lc.MODULE).is_file()
     finally:
@@ -262,7 +283,7 @@ def failed_write(path,value):
     put(path,value)
 def remove():
     return resolve(manager.change(dict(action="remove",id=b.NAME,purge=False)))
-watch=root/("app/loop.py" if modern else list_js)
+watch=root/lc.HOST
 patched=watch.read_bytes()
 watch.write_bytes(patched+b"//external change")
 try:
@@ -272,7 +293,7 @@ except ValueError as exc:
     assert "变化" in str(exc),exc
     assert b.NAME in manager.entries
 watch.write_bytes(patched)
-import app.better_lifecycle as native
+import app.better_lifecycle140 as native
 native.put=failed_write
 try:
     remove()

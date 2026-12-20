@@ -1,10 +1,8 @@
-"""新控制台安装时运行一次，旧控制台在首次授权启用时补装。"""
-
+"""仅在用户确认安装任务后执行。"""
 
 def run(ctx):
     install = ctx["event"] == "on_install" and ctx["job"].get("install_patch") is True
-    start = ctx["event"] == "on_start" and ctx["job"].get("check_patch") is True
-    if ctx.get("debug") or not (install or start):
+    if ctx.get("debug") or not install:
         return {}
     try:
         from host.install import install_for_plugin

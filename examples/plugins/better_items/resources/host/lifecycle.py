@@ -5,9 +5,9 @@ from pathlib import Path
 import tempfile
 
 NAME = "better_items"
-BACKUP = "better-items-backup-120"
-HELPER = "app/better_lifecycle.py"
-MODULE = "app/better_items.py"
+BACKUP = "better-items-backup-140"
+HELPER = "app/better_lifecycle140.py"
+MODULE = "app/better_rules140.py"
 INDEX = "plugins/installed.json"
 HOST = "app/plugins_530.py"
 
