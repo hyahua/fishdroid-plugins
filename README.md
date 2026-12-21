@@ -4,7 +4,7 @@
 
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
-| [自动商店](examples/plugins/auto_shop/) | 6.4.0 · Android / Windows | 1.1.0 · 道具图鉴、按名称勾选、单号追加体力药 / 免体力药 / 护符，零点优先买低价商品 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip) |
+| [自动商店](examples/plugins/auto_shop/) | 7.0.0 · Android / Windows | 1.2.1 · 中文点选购物前补款或自动均分，按控制台鱼塘升级数值预留，支持白名单和道具图鉴 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip) |
 | [更好的道具](examples/plugins/better_items/) | 6.4.0 或已适配的 7.0 · Android / Windows | 1.4.1 · 灵视药和业力药按恢复量从小到大逐件连用，支持保留数、库存对比和忘机归元联动 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.4.0 · Android / Windows | 1.4.0 · 卡片独立查塘，手动和定时共用自动选号、补查、切群及私信统计。安装时确认适配，重启后启用 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [自动查鱼塘 · 旧版补丁](docs/auto_pond-6.3.0.md) | 仅 6.3.0 · Android / Windows | 1.1.0 · 仅搭配 [1.3.0 原始签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/d9db4a9bde2a7cf95fc7049044d42cc2b5cad5c6/examples/plugins/auto_pond.zip) 使用 | [下载旧版补丁](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip) |

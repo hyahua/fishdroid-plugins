@@ -5,5 +5,55 @@
     "label": "购买白名单",
     "default": "",
     "hint": "按名称勾选，或用逗号分隔道具编号，如 5,33,45,88。留空不买。"
+  },
+  "funding_enabled": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "开启自动分金币",
+    "default": false,
+    "hint": "首次授权后会自动查询身份、赠送金币并回复「是」。先在「协作与任务」检查游戏分组和赠送额度。"
+  },
+  "funding_mode": {
+    "type": "string",
+    "scope": "global",
+    "label": "旧版模式值",
+    "default": "topup",
+    "hint": "旧值无效时改回 topup，保存后再用上方中文选项设置分配模式。正常使用无需改动。"
+  },
+  "funding_member": {
+    "type": "boolean",
+    "scope": "account",
+    "label": "参与金币调配",
+    "default": false,
+    "hint": "公共值请保持关闭，在「高级设置」逐号单独勾选。公共值开启会让所有继承账号参与。空白名单也可出资。"
+  },
+  "show_legacy_mode": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "修复旧版模式值",
+    "default": false,
+    "hint": "仅当从 1.2.0 升级后没有出现两种模式选项时使用。"
+  },
+  "funding_choice": {
+    "type": "select",
+    "scope": "global",
+    "label": "分配模式",
+    "options": [
+      "购物前补款",
+      "自动均分"
+    ],
+    "default": "购物前补款",
+    "hint": "购物前补款优先保留出资号的购物费。自动均分在北京时间每日零点后首次就绪时执行，先留升级费。当天晚到只补缺口。"
+  },
+  "funding_choice_legacy": {
+    "type": "select",
+    "scope": "global",
+    "label": "分配模式",
+    "options": [
+      "购物前补款",
+      "自动均分"
+    ],
+    "default": "自动均分",
+    "hint": "购物前补款优先保留出资号的购物费。自动均分在北京时间每日零点后首次就绪时执行，先留升级费。当天晚到只补缺口。"
   }
 }

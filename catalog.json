@@ -2,15 +2,18 @@
   "schema_version": 1,
   "plugins": [
     {
-      "api_version": 4,
-      "min_core_version": "6.4.0",
+      "api_version": 5,
+      "min_core_version": "7.0.0",
       "requires_capabilities": {
         "plugin_ui": 1,
-        "shop_plan": 1
+        "shop_plan": 1,
+        "host_bindings": 1,
+        "shop_funding": 1,
+        "query_identity": 1
       },
       "id": "auto_shop",
       "name": "自动商店",
-      "version": "1.1.0",
+      "version": "1.2.1",
       "platforms": [
         "windows",
         "android"
@@ -20,7 +23,8 @@
       "events": [
         "on_action",
         "on_panel",
-        "on_start"
+        "on_start",
+        "on_transaction"
       ],
       "permissions": [
         "panel",
@@ -30,7 +34,11 @@
         "read_images",
         "read_messages",
         "write_settings",
-        "custom_page"
+        "custom_page",
+        "query_identity",
+        "coordinate",
+        "automatic_confirmation",
+        "transfer_coins"
       ],
       "storage": "persistent",
       "navigation": "商店道具图鉴",
@@ -62,7 +70,7 @@
       },
       "ui": {
         "version": 1,
-        "description": "每天零点共享货架，各账号按单价从低到高购买。支持按名称选道具或按类别添加。",
+        "description": "可选多账号分金币，先留鱼塘升级费，再购白名单道具。开启后会自动赠送并确认。",
         "quick": [
           "$panel",
           "$page"
@@ -73,18 +81,59 @@
             "fields": [
               "whitelist"
             ]
+          },
+          {
+            "title": "自动分金币",
+            "fields": [
+              "funding_enabled",
+              "funding_choice",
+              "funding_choice_legacy",
+              "funding_member"
+            ]
+          },
+          {
+            "title": "旧版配置兼容",
+            "advanced": true,
+            "fields": [
+              "show_legacy_mode",
+              "funding_mode"
+            ]
           }
         ],
         "fields": {
           "whitelist": {
             "control": "items",
             "label": "白名单",
-            "hint": "按名称或编号勾选，留空不买。高级设置可为单号另选。启用后可能立即补购，最多花完余额。"
+            "hint": "按名称或编号勾选，留空不买。未参与分金币时仍按原规则购买，可能用完余额。"
+          },
+          "funding_mode": {
+            "when": {
+              "key": "show_legacy_mode",
+              "equals": true
+            }
+          },
+          "funding_choice": {
+            "control": "style",
+            "when": {
+              "key": "funding_mode",
+              "equals": "topup"
+            }
+          },
+          "funding_choice_legacy": {
+            "control": "style",
+            "when": {
+              "key": "funding_mode",
+              "equals": "equal"
+            }
           }
         }
       },
-      "size": 10932,
-      "sha256": "42864543a67b6d60cd3b438524d82781b4fd64b62f4ab4b4e760e1c6bda26985",
+      "host_bindings": {
+        "event.on_action": 1,
+        "event.on_transaction": 1
+      },
+      "size": 14939,
+      "sha256": "e0395685c76bd8daa9a1029c465f57365db0ba491b88dd561ec3ce0a5055cf31",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip"
     },
     {
