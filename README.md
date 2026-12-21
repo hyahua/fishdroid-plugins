@@ -5,7 +5,7 @@
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
 | [自动商店](examples/plugins/auto_shop/) | 7.0.0 · Android / Windows | 1.2.1 · 中文点选购物前补款或自动均分，按控制台鱼塘升级数值预留，支持白名单和道具图鉴 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip) |
-| [更好的道具](examples/plugins/better_items/) | 6.4.0 或已适配的 7.0 · Android / Windows | 1.4.1 · 灵视药和业力药按恢复量从小到大逐件连用，支持保留数、库存对比和忘机归元联动 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
+| [更好的道具](examples/plugins/better_items/) | 7.0.1 起 · Android / Windows | 2.0.0 · 注册式道具管理，灵视药和业力药按恢复量从小到大逐件连用，支持保留数、库存对比和忘机归元联动 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.4.0 · Android / Windows | 1.4.0 · 卡片独立查塘，手动和定时共用自动选号、补查、切群及私信统计。安装时确认适配，重启后启用 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [自动查鱼塘 · 旧版补丁](docs/auto_pond-6.3.0.md) | 仅 6.3.0 · Android / Windows | 1.1.0 · 仅搭配 [1.3.0 原始签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/d9db4a9bde2a7cf95fc7049044d42cc2b5cad5c6/examples/plugins/auto_pond.zip) 使用 | [下载旧版补丁](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip) |
 | [今日鱼获·完整版](examples/plugins/fish_report/) | 6.4.0 | 1.3.0 · 鱼获统计卡片、稀有度图表、七种海报样式与多账号查询 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
@@ -37,13 +37,11 @@
 
 ## 更好的道具 · 手机与电脑安装
 
-**7.0 系列**　1.4.1 需要包含[逐件用药与签名包适配](https://github.com/hyahua/fishdroid/commit/aad71ba3d6e6f221c4186f3cde10c5f64d82998a)的主程序。更新后在插件市场安装，确认道具规则已接管。7.0 不执行插件安装补丁。若提示“插件依赖已停用的源码补丁”，请保留 [1.4.0 原签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/af04b2355efdf2b7f7339f5bc34d967869460f4a/examples/plugins/better_items.zip)，待主程序适配后再更新。6.5.0 也请保留原包。
+先将主程序云更新到 **7.0.1 或以上**，再从插件市场安装 2.0.0。复核账号、群和接管模式并启用，刷新页面后打开「道具管理」。使用原生注册接口，无需安装补丁或因安装插件重启。
 
-**6.4.0**　如果已安装 1.4.0 的文件补丁，先卸载旧插件并重启，再安装 1.4.1。保留道具设置和备份。
+旧版主程序请保留原有可用版本。[1.4.1 签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/976cba2b92ab8004b2f0eed0a5795058abe35c6b/examples/plugins/better_items.zip) 适用 6.4.0 及部分已适配的 7.0 主程序。原始 7.0.0 可保留 [1.4.0 签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/af04b2355efdf2b7f7339f5bc34d967869460f4a/examples/plugins/better_items.zip)。
 
-在 6.4.0 插件市场安装并确认补丁，等待自动重启。选择账号，允许群 A，使用忘机或归元的追加功能时还需允许群 B。选择接管并保存启用，刷新页面后点「道具管理」编辑规则，或点「查看结果」检查本地库存。
-
-6.4.0 上已由主程序内置适配加载的 1.3.0 可直接更新。6.1 至 6.3 保留 [1.3.0 签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/736aa2a657b1477f5d9dc247857bc0fc53f97606/examples/plugins/better_items.zip)。详见[设置、安装与卸载说明](examples/plugins/better_items/)。
+6.1 至 6.3 保留 [1.3.0 签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/736aa2a657b1477f5d9dc247857bc0fc53f97606/examples/plugins/better_items.zip)。详见[设置、安装与卸载说明](examples/plugins/better_items/)。
 
 ## 表格内签名插件的安装
 

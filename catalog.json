@@ -137,11 +137,11 @@
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip"
     },
     {
-      "api_version": 4,
-      "min_core_version": "6.4.0",
+      "api_version": 5,
+      "min_core_version": "7.0.1",
       "id": "better_items",
       "name": "更好的道具",
-      "version": "1.4.1",
+      "version": "2.0.0",
       "platforms": [
         "windows",
         "android"
@@ -157,13 +157,13 @@
         "use_item",
         "control_bait",
         "control_stamina",
-        "background_task",
         "control_cast"
       ],
       "hot_reload": true,
-      "install_patch": true,
       "requires_capabilities": {
-        "plugin_ui": 1
+        "plugin_ui": 1,
+        "host_bindings": 1,
+        "item_rules": 2
       },
       "ui": {
         "version": 1,
@@ -182,8 +182,7 @@
           {
             "title": "道具接管",
             "fields": [
-              "install_patch",
-              "restore_patch"
+              "paused"
             ],
             "advanced": true
           }
@@ -200,16 +199,26 @@
             },
             "hint": "按名称或编号选择，最多显示 12 种。留空查看体力道具、忘机和归元。"
           },
-          "install_patch": {
-            "hint": "安装完成后生效。关闭后所有账号使用主程序内置规则。"
-          },
-          "restore_patch": {
-            "hint": "暂停时保留现有设置。取消暂停即可恢复接管。卸载时才会还原安装文件。"
+          "paused": {
+            "hint": "暂停后回到内置策略，保留原有设置。取消暂停可恢复已授权账号的道具接管。"
           }
         }
       },
-      "size": 23992,
-      "sha256": "9d7230570211f6ebc700ac68e76c1cc44f4b8735077c3c2d2ef62a7ab61134a5",
+      "host_bindings": {
+        "event.on_panel": 1,
+        "item_rules": 2
+      },
+      "item_rules": {
+        "version": 2,
+        "source": "item_policy",
+        "restore": "smallest_first",
+        "followups": [
+          "guiyuan_twin",
+          "wangji_weave_twin"
+        ]
+      },
+      "size": 4918,
+      "sha256": "f827b1238c465e05f65d48bbec403a66c8e9c6106bc93dc8624129ed59b740ed",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip"
     },
     {

@@ -17,13 +17,14 @@ from app.main import Main, ConsolePlugins
 assert issubclass(ConsolePlugins,ph.Plugins)
 assert Main._best_stamina_item is ItemsMixin._best_stamina_item
 assert Main._item_allowed is RuntimeMixin._item_allowed
-from app import better_lifecycle141 as lc, item_catalog as cat, better_rules141 as b
+from app import item_catalog as cat, managed_items as b
+NAME="better_items"
 Extension=module("ItemBindings").ItemExtensionMixin
 Manager=ConsolePlugins
 from app.item_policy import get_item_policy
 from app.webui import items_api
-list_js="test-items.js"
-package=root/"plugins"/(lc.PACKAGE+".zip")
+list_js="web/assets/managed-items.js"
+package, = (root/"plugins").glob("*.zip")
 m=ph.unpack(package.read_bytes(),root/"plugins",version,"android" if "--android" in sys.argv else "windows")
 assert m["trusted"] and m["signed"]
 original_trust=b"2"*64
@@ -32,6 +33,9 @@ class Core(Extension,RuntimeMixin,ItemsMixin):
     _UIN=contextvars.ContextVar("uid",default="11")
     _default_uin="11"
     cfg={}
+    group_a="1234"
+    game_bot="8888"
+    def pond_upgrade_amount(self):return 0
     mode="invert"
     cap=100
     energy=0
@@ -56,18 +60,18 @@ h=p.plugins=Manager.__new__(Manager)
 h.p=p
 h.generation=1
 h.started=True
-h.entries={b.NAME:m}
+h.entries={NAME:m}
 cfg=dict(enabled=True,mode="takeover",accounts=["11"])
-h.config={b.NAME:cfg}
-h.subs={"on_panel":[b.NAME]}
+h.config={NAME:cfg}
+h.subs={"on_panel":[NAME]}
 import zipfile
 from types import SimpleNamespace
-h.legacy=b
-h.item_sources={"11":(b.NAME,None)}
+h.legacy=h.item_script=None
+h.item_sources={"11":(NAME,b)}
 ui=SimpleNamespace(middlewares=[])
 h.bind_items_ui(ui)
-with zipfile.ZipFile(package) as archive:
-    (root/list_js).write_text(module("ItemBindings").legacy_ui(archive),encoding="utf8")
+import zipimport
+handle=zipimport.zipimporter(str(package)).load_module("main").handle
 store=get_item_policy(p)
 def add(i,count=10):
     row=dict(id=i,name=cat.get(i)[0],effect=cat.get(i)[3],held=count)
@@ -190,16 +194,16 @@ assert choose(small)==6
 data=get()
 assert data["better_active"] and next(r for r in data["items"] if r["id"]==16)["better"]["overflow"]
 ctx={"uid":"11","data":b.panel(p,"11"),"account":{"items":p.s["items"]}}
-assert "可溢出" in b.handle(ctx)["panel"]
+assert "可溢出" in handle(ctx)["panel"]
 ctx.update(event="on_panel",state={},api_versions={"plugin_ui":1})
 ctx["settings"]={"watch":"16,16,999999,20"}
-answer=ph.v4.panel_ui(m,b.handle(ctx)["ui"])
+answer=ph.v4.panel_ui(m,handle(ctx)["ui"])
 assert len(answer["stats"])==6 and len(answer["chart"])==1,answer
 assert answer["chart"][0]["label"]=="归墟髓"
 ctx["settings"]["show_stock"]=False
-assert "chart" not in b.handle(ctx)["ui"]
-assert b.handle(dict(event="on_start"))=={}
-packet=dict(instance=[b.NAME,"11"],context=ctx,sha256=m["sha256"],path=str(package))
+assert "chart" not in handle(ctx)["ui"]
+assert handle(dict(event="on_start"))=={}
+packet=dict(instance=[NAME,"11"],context=ctx,sha256=m["sha256"],path=str(package))
 worker=subprocess.run([sys.executable,"-I","-S","-B",str(ph.__file__)],
                       input=json.dumps(packet).encode()+b"\n",capture_output=True,check=True,timeout=10)
 assert "可溢出" in json.loads(worker.stdout)["result"]["panel"]
@@ -208,8 +212,8 @@ bait["held"]=8
 assert not get().get("better_active") and not p._item_allowed(3)
 save(2,new(),status=409)
 cfg["enabled"]=True
-for n in lc.FILES:
-    if n.endswith(".js") and "--no-node" not in sys.argv:subprocess.run(["node","--check",str(root/n)],check=True)
+if "--no-node" not in sys.argv:
+    subprocess.run(["node","--check",str(root/list_js)],check=True)
 if "--ui" in sys.argv:
     subprocess.run(["node",str(HERE/"verify.cjs"),str(root/list_js)],input=json.dumps(data).encode(),check=True)
 exec((HERE/"twin_test.py").read_text("utf8"))
@@ -217,13 +221,13 @@ exec((HERE/"wangji_test.py").read_text("utf8"))
 exec((HERE/"restore_test.py").read_text("utf8"))
 p.VERSION=version
 manager=Manager(p,root)
-assert b.NAME in manager.entries and manager.entries[b.NAME]["trusted"]
+assert NAME in manager.entries and manager.entries[NAME]["trusted"]
 async def restart():
     p._accounts = {"11": p.s,"12": {}}
     p.anchor_entries = p.hubs = {}
     p.plugins = manager
     p.cmd_cast=p._tick_one=p._process_received=lambda *a:None
-    assert manager.config[b.NAME]["enabled"]
+    assert manager.config[NAME]["enabled"]
     manager.start()
     try:
         for _ in range(600):
@@ -232,11 +236,10 @@ async def restart():
                 break
         row=manager.view()["plugins"][0]
         assert row["item_status"]=="已接入本体道具接口",row.get("item_status")
-        assert row["manifest"]["memory_binding"]
-        assert "memory_binding" not in manager.entries[b.NAME]
-        assert manager.legacy is b
+        assert row["manifest"]["bindings"]["item_rules"]==2
+        assert manager.legacy is None and manager.item_source("11") is b
         assert b.enabled(p,"11") and b.enabled(p,"12")
-        await manager.dispatch("on_panel","11",{},only=b.NAME)
+        await manager.dispatch("on_panel","11",{},only=NAME)
         row=manager.view()["plugins"][0]
         assert len(row["ui"].get("stats",[]))==6,(row["panel"],list(manager.logs)[-4:])
         if "--ui" in sys.argv:
@@ -245,69 +248,23 @@ async def restart():
         async def configure(**kw):
             conf=dict(enabled=True,accounts=["11","12"],mode="takeover",settings={},groups={},overrides={})
             conf.update(kw)
-            await manager.change(dict(action="save",id=b.NAME,confirm=m["sha256"],config=conf))
+            await manager.change(dict(action="save",id=NAME,confirm=m["sha256"],config=conf))
         await configure(groups={"11":[]},overrides={"12":{"show_stock":False}})
         assert not b.enabled(p,"11") and b.enabled(p,"12")
-        await manager.dispatch("on_panel","12",{},only=b.NAME)
+        await manager.dispatch("on_panel","12",{},only=NAME)
         assert "chart" not in manager.view()["plugins"][0]["ui"]
         await configure(accounts=["11"])
         assert b.enabled(p,"11") and not b.enabled(p,"12")
-        await configure(settings={"restore_patch":True})
+        await configure(settings={"paused":True})
         assert not b.enabled(p,"11")
         await configure()
         assert b.enabled(p,"11") and b.enabled(p,"12")
         print("OK plugin_ui v1, panel dispatch, overrides, groups, revocation and resume")
-        await manager.change(dict(action="save",id=b.NAME,config=dict(enabled=False)))
-        assert not b.enabled(p,"11") and (root/lc.MODULE).is_file()
+        await manager.change(dict(action="save",id=NAME,config=dict(enabled=False)))
+        assert not b.enabled(p,"11")
+        await manager.change(dict(action="remove",id=NAME,purge=False))
+        assert NAME not in manager.entries and not b.enabled(p,"11")
     finally:
         await manager.close()
+
 asyncio.run(restart())
-manager=Manager(p,root)
-assert not manager.config[b.NAME]["enabled"]
-async def inline(fn,*args,**kwargs):
-    return fn(*args,**kwargs)
-ph.asyncio.to_thread=inline
-async def empty_gather(*args,**kwargs):
-    assert not args
-ph.asyncio.gather=empty_gather
-resolve(manager.change(dict(action="save",id=b.NAME,confirm=m["sha256"],
-                           config=dict(accounts=["11"],mode="takeover",enabled=True))))
-assert manager.config[b.NAME]["enabled"]
-assert (root/lc.MODULE).exists()
-resolve(manager.change(dict(action="save",id=b.NAME,config=dict(enabled=False))))
-assert (root/lc.MODULE).exists()
-operations = {k:(None,(root/k).read_bytes()) for k in (*lc.FILES,lc.INDEX,lc.MODULE,lc.HELPER)}
-put=lc.put
-def failed_write(path,value):
-    if path == root / lc.INDEX:
-        raise OSError("模拟写入失败")
-    put(path,value)
-def remove():
-    return resolve(manager.change(dict(action="remove",id=b.NAME,purge=False)))
-watch=root/lc.HOST
-patched=watch.read_bytes()
-watch.write_bytes(patched+b"//external change")
-try:
-    remove()
-    raise AssertionError("conflict not detected")
-except ValueError as exc:
-    assert "变化" in str(exc),exc
-    assert b.NAME in manager.entries
-watch.write_bytes(patched)
-import app.better_lifecycle141 as native
-native.put=failed_write
-try:
-    remove()
-    raise AssertionError("expected failed uninstall")
-except ValueError:
-    assert all(lc.content(root/n)==after for n,(_,after) in operations.items())
-finally:
-    native.put=put
-assert not remove()["plugins"]
-assert json.loads((root/lc.INDEX).read_bytes())=={}
-assert not (root/lc.MODULE).exists() and not (root/lc.HELPER).exists()
-assert not (root/lc.BACKUP).exists()
-assert (root/"plugins/trusted.sha256").read_bytes()==original_trust
-assert all((source/n).read_bytes()==(root/n).read_bytes() for n in lc.FILES)
-assert not list((root/"plugins").glob("*.zip"))
-print("OK",source.name,len(data["items"]),"items, install, rollback, conflicts, native uninstall, restore")

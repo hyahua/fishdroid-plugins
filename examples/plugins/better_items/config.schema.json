@@ -9,13 +9,7 @@
     "type": "string",
     "default": ""
   },
-  "install_patch": {
-    "label": "接入道具规则",
-    "type": "boolean",
-    "scope": "global",
-    "default": true
-  },
-  "restore_patch": {
+  "paused": {
     "label": "暂停接管",
     "type": "boolean",
     "scope": "global",
