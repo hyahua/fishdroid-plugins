@@ -181,6 +181,9 @@ def funding_plan(data):
     if late is not None and late not in balances:
         return {}
 
+    rank = {r["ref"]:r.get("payer_rank", -balances[r["ref"]]) for r in rows}
+    if any(type(x) is not int for x in rank.values()):
+        return {}
     transfers = []
     reply = {"round_id": data["round_id"], "revision": data["revision"],
              "transfers": transfers}
@@ -199,7 +202,7 @@ def funding_plan(data):
         left = total - sum(goals.values())
         if left < 0:
             # 全员升级费够，但有账号的购物预算需让给其他账号的升级预留。
-            for k in sorted(goals, key=goals.get, reverse=True):
+            for k in sorted(goals, key=rank.get):
                 if k == late:
                     continue
                 cut = min(goals[k], -left)
@@ -219,7 +222,7 @@ def funding_plan(data):
 
     delta = {k: balances[k] - goals[k] for k in goals}
     payers = sorted((k for k in delta if delta[k] > 0 and k != late),
-                    key=delta.get, reverse=True)
+                    key=rank.get)
     receivers = sorted((k for k in delta if delta[k] < 0 and (late is None or k == late)),
                        key=delta.get)
     for recipient in receivers:

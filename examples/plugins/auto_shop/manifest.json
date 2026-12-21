@@ -1,6 +1,6 @@
 {
   "api_version": 5,
-  "min_core_version": "7.0.0",
+  "min_core_version": "7.0.3",
   "requires_capabilities": {
     "plugin_ui": 1,
     "shop_plan": 1,
@@ -10,7 +10,7 @@
   },
   "id": "auto_shop",
   "name": "自动商店",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "platforms": [
     "windows",
     "android"
@@ -67,7 +67,7 @@
   },
   "ui": {
     "version": 1,
-    "description": "可选多账号分金币，先留鱼塘升级费，再购白名单道具。开启后会自动赠送并确认。",
+    "description": "每日共享一张货架。首次调配绑定玩家 ID，改名后请在账号覆盖中更新昵称。",
     "quick": [
       "$panel",
       "$page"
@@ -85,7 +85,9 @@
           "funding_enabled",
           "funding_choice",
           "funding_choice_legacy",
-          "funding_member"
+          "funding_member",
+          "shop_nickname",
+          "identity_retry"
         ]
       },
       {

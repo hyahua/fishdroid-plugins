@@ -3,7 +3,7 @@
   "plugins": [
     {
       "api_version": 5,
-      "min_core_version": "7.0.0",
+      "min_core_version": "7.0.3",
       "requires_capabilities": {
         "plugin_ui": 1,
         "shop_plan": 1,
@@ -13,7 +13,7 @@
       },
       "id": "auto_shop",
       "name": "自动商店",
-      "version": "1.2.1",
+      "version": "1.3.0",
       "platforms": [
         "windows",
         "android"
@@ -70,7 +70,7 @@
       },
       "ui": {
         "version": 1,
-        "description": "可选多账号分金币，先留鱼塘升级费，再购白名单道具。开启后会自动赠送并确认。",
+        "description": "每日共享一张货架。首次调配绑定玩家 ID，改名后请在账号覆盖中更新昵称。",
         "quick": [
           "$panel",
           "$page"
@@ -88,7 +88,9 @@
               "funding_enabled",
               "funding_choice",
               "funding_choice_legacy",
-              "funding_member"
+              "funding_member",
+              "shop_nickname",
+              "identity_retry"
             ]
           },
           {
@@ -132,8 +134,8 @@
         "event.on_action": 1,
         "event.on_transaction": 1
       },
-      "size": 14939,
-      "sha256": "e0395685c76bd8daa9a1029c465f57365db0ba491b88dd561ec3ce0a5055cf31",
+      "size": 15757,
+      "sha256": "04d8efeb5b3a455c313a1fcbdb3018edf50f3c1ebf892c93bb4cd4a6beb5d58b",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip"
     },
     {

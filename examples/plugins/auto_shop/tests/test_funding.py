@@ -23,6 +23,14 @@ def amounts(*args):
 
 
 class Funding(unittest.TestCase):
+    def test_largest_original_balance_pays_first(self):
+        for late in (None,"2"):
+            ctx=request([(5000,4500),(4000,0),(0,800)],late=late)
+            for i,r in enumerate(ctx["data"]["accounts"]):
+                r["payer_rank"]=i
+            transfers=handle(ctx)["transfers"]
+            self.assertEqual([(t["from"],t["amount"]) for t in transfers],[("0",500),("1",300)])
+
     def test_protect_and_redistribute(self):
         self.assertEqual(amounts([(6000, 4000), (0, 2000), (0, 2000)]),
                          {("0", "1"): 1000, ("0", "2"): 1000})

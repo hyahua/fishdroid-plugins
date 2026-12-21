@@ -20,6 +20,7 @@ A, B, G = shop.A, shop.B, shop.G
 class SignedFunding(unittest.IsolatedAsyncioTestCase):
     setUp = shop.ShopFlow.setUp
     asyncSetUp = shop.ShopFlow.asyncSetUp
+    record = shop.ShopFlow.record
     tick = shop.ShopFlow.tick
     picture = shop.ShopFlow.picture
     sent = shop.ShopFlow.sent
@@ -36,16 +37,33 @@ class SignedFunding(unittest.IsolatedAsyncioTestCase):
         self.p._UIN.set(A)
 
     async def scan(self, uid, balance, nick, code):
+        shop.ShopFlow.record(self,uid,"持有金币 "+str(balance))
+        if not self.s.book.get("cards"):
+            await self.tick(uid)
+            self.assertEqual(self.sent()[-1], "商店")
+            await self.picture("今日货架", shop.fixture())
+        else:
+            self.s.cache_bag(uid,shop.bag(),shop.time.time()-1)
         await self.tick(uid)
-        self.assertEqual(self.sent()[-1], "商店")
-        await self.picture("今日货架", shop.fixture())
-        await self.tick(uid)
-        self.assertEqual(self.sent()[-1], "钓鱼记录")
-        await self.picture(f"当前体力 50/100 持有金币 {balance}", [])
-        await self.tick(uid)
+        self.assertEqual(self.sent().count("商店"),1)
+        self.assertNotIn("钓鱼记录", self.sent())
         self.assertEqual(self.sent()[-1], "我是谁")
         self.assertTrue(await self.s.consume(shop.event(uid, f"昵称：「{nick}」，ID：{code}")))
         await self.tick(uid)
+
+    async def test_rename_keeps_id_and_checks_actual_prompt(self):
+        await self.configure()
+        await self.scan(A,10000,"甲","001")
+        self.h.config["auto_shop"]["overrides"][B]["shop_nickname"]="乙新"
+        await self.scan(B,1500,"乙","00999")
+        self.assertEqual(self.sent()[-1],"赠送金币 00999 2450")
+        self.p._UIN.set(A)
+        self.assertFalse(await self.s.consume(shop.event(A,"将为乙赠送2450金币哦，确定吗？")))
+        self.assertNotIn("是",self.sent())
+        self.assertTrue(await self.s.consume(shop.event(A,"将为乙新赠送2450金币哦，确定吗？")))
+        self.p._state["last_send_ts"]=0
+        await asyncio.wait_for(self.h.engine.tasks[("confirm",A)],2)
+        self.assertEqual(self.sent().count("是"),1)
 
     async def test_actual_messages_and_purchase(self):
         await self.configure()
@@ -70,9 +88,7 @@ class SignedFunding(unittest.IsolatedAsyncioTestCase):
             await self.picture(f"当前体力 50/100 持有金币 {balance}", [])
         self.assertEqual(tx["stage"], "complete")
         await self.tick(B)
-        self.assertEqual(self.sent()[-1], "背包")
-        await self.picture("鱼饵 0 件", [shop.box(1, 1, "鱼饵 0 件")])
-        await self.tick(B)
+        self.assertNotIn("背包",self.sent())
         self.assertEqual(self.sent()[-1], "商店 5 3")
         self.assertTrue(await self.s.consume(shop.event(B, shop.REPLY.replace("132986", "2000"))))
         await self.tick(B)
