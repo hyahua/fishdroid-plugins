@@ -3,7 +3,7 @@
   "min_core_version": "6.4.0",
   "id": "better_items",
   "name": "更好的道具",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "platforms": [
     "windows",
     "android"

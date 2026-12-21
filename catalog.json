@@ -92,7 +92,7 @@
       "min_core_version": "6.4.0",
       "id": "better_items",
       "name": "更好的道具",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "platforms": [
         "windows",
         "android"
@@ -159,8 +159,8 @@
           }
         }
       },
-      "size": 22307,
-      "sha256": "a2e47d8dcda3c52e2c2fcc8e0b3d5de27d58eb40a81cfb1268d5dd19117691a1",
+      "size": 23992,
+      "sha256": "9d7230570211f6ebc700ac68e76c1cc44f4b8735077c3c2d2ef62a7ab61134a5",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip"
     },
     {

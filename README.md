@@ -5,7 +5,7 @@
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
 | [自动商店](examples/plugins/auto_shop/) | 6.4.0 · Android / Windows | 1.1.0 · 道具图鉴、按名称勾选、单号追加体力药 / 免体力药 / 护符，零点优先买低价商品 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip) |
-| [更好的道具](examples/plugins/better_items/) | 6.4.0 · Android / Windows | 1.4.0 · 插件中心直达道具管理，新增账号统计、库存对比和道具选择，保留忘机与归元联动 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
+| [更好的道具](examples/plugins/better_items/) | 6.4.0 或已适配的 7.0 · Android / Windows | 1.4.1 · 灵视药和业力药按恢复量从小到大逐件连用，支持保留数、库存对比和忘机归元联动 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.4.0 · Android / Windows | 1.4.0 · 卡片独立查塘，手动和定时共用自动选号、补查、切群及私信统计。安装时确认适配，重启后启用 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [自动查鱼塘 · 旧版补丁](docs/auto_pond-6.3.0.md) | 仅 6.3.0 · Android / Windows | 1.1.0 · 仅搭配 [1.3.0 原始签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/d9db4a9bde2a7cf95fc7049044d42cc2b5cad5c6/examples/plugins/auto_pond.zip) 使用 | [下载旧版补丁](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip) |
 | [今日鱼获·完整版](examples/plugins/fish_report/) | 6.4.0 | 1.3.0 · 鱼获统计卡片、稀有度图表、七种海报样式与多账号查询 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
@@ -36,6 +36,10 @@
 在插件设置中选择样式，或发送「今日鱼获 2」临时切换。查看[使用说明](examples/plugins/today_catch/)。
 
 ## 更好的道具 · 手机与电脑安装
+
+**7.0 系列**　1.4.1 需要包含[逐件用药与签名包适配](https://github.com/hyahua/fishdroid/commit/aad71ba3d6e6f221c4186f3cde10c5f64d82998a)的主程序。更新后在插件市场安装，确认道具规则已接管。7.0 不执行插件安装补丁。若提示“插件依赖已停用的源码补丁”，请保留 [1.4.0 原签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/af04b2355efdf2b7f7339f5bc34d967869460f4a/examples/plugins/better_items.zip)，待主程序适配后再更新。6.5.0 也请保留原包。
+
+**6.4.0**　如果已安装 1.4.0 的文件补丁，先卸载旧插件并重启，再安装 1.4.1。保留道具设置和备份。
 
 在 6.4.0 插件市场安装并确认补丁，等待自动重启。选择账号，允许群 A，使用忘机或归元的追加功能时还需允许群 B。选择接管并保存启用，刷新页面后点「道具管理」编辑规则，或点「查看结果」检查本地库存。
 

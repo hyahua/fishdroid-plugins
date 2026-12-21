@@ -65,7 +65,7 @@ def changes(root):
     rules = {
         "app/plugins_530.py": [
             ("    from . import plugin_api4 as v4", '''    from . import plugin_api4 as v4
-    from . import better_lifecycle140 as bi_lifecycle
+    from . import better_lifecycle141 as bi_lifecycle
     BI_HELPER_HASH = "''' + "0"*64 + '"'),
             ('            if action == "inspect":', '''            if action == "install" and name == bi_lifecycle.NAME:
                 require(name in entries and m["sha256"] == bi_lifecycle.PACKAGE,
@@ -103,7 +103,9 @@ def changes(root):
              '        if manifest.get("memory_binding"):')
         ]
     }
-    for base, prefix, symbol in (("plugins_530","plugins","Plugins"),
+    rules["app/items.py"] = [(anchor, addition + anchor) for anchor, addition in RESTORE_EDITS]
+    for base, prefix, symbol in (("items","items","ItemsMixin"),
+                                 ("plugins_530","plugins","Plugins"),
                                  ("item_extensions","item_extensions","ItemBindings")):
         versioned = prefix + "_6_4_0"
         if f"from .{versioned} import {symbol}" in main:
@@ -118,13 +120,13 @@ def changes(root):
 
 # 显式安装的独立适配。旧版签名包的白名单、加载函数和验签逻辑保持原样。
 ADAPTER = '''def installed_items(m):
-    from . import better_lifecycle140 as lifecycle
-    return (m.get("id") == LEGACY and m.get("version") == "1.4.0"
+    from . import better_lifecycle141 as lifecycle
+    return (m.get("id") == LEGACY and m.get("version") == "1.4.1"
             and m.get("signed") and m.get("trusted") and m.get("sha256") == lifecycle.PACKAGE)
 
 
 def bind_installed_items(host, m):
-    from . import better_lifecycle140 as lifecycle
+    from . import better_lifecycle141 as lifecycle
     raw = host.path(host.config[LEGACY]).read_bytes()
     if (not installed_items(m) or hashlib.sha256(raw).hexdigest() != lifecycle.PACKAGE
             or hashlib.sha256((ROOT / lifecycle.MODULE).read_bytes()).hexdigest() != lifecycle.RULE_HASH):
@@ -133,10 +135,88 @@ def bind_installed_items(host, m):
                    "cmd_cast", "_tick_one", "_process_received", "_item_extension"):
         if not callable(getattr(host.p, method, None)):
             raise ValueError("缺少本体接口 " + method)
-    from . import better_rules140 as rules
+    from . import better_rules141 as rules
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         return rules, legacy_ui(archive)
 '''
+
+
+# 使用与新版主程序相同的逐件恢复逻辑，精确匹配 6.4 的道具决策入口。
+RESTORE_EDITS = [
+    ('    async def _decide_locked(', '''    async def _use_restore_stack(self, owner, item, key, gain, baseline):
+        """同一账号的道具锁已持有。逐件等待回执，库存及恢复量只记一次。"""
+        iid = str(item["id"])
+        label = "灵视" if key == "spirit" else "业力"
+        plugins = self.plugins
+        for _ in range(int(item.get("held") or 0)):
+            if (not self.enabled or not self.item_use_enabled or self._item_extension() is not owner
+                    or self._state.get("phase") == PHASE_WAIT_BITE or self._find_item(iid) is not item):
+                return False
+            if not self._can_auto_use(item) or self._guard_active(iid):
+                break
+            cap = self.spirit_cap if key == "spirit" else self.karma_cap
+            before = self._state.get(key)
+            current = baseline if before is None else before
+            held = item.get("held") or 0
+            if held <= 0 or gain <= 0 or current + gain > cap:
+                break
+            if "before_item_use" in plugins.subs and not self.dry_run:
+                result = await plugins.dispatch("before_item_use", self._current_uin(), {"item": iid})
+                if result.get("block"):
+                    break
+                if (self._item_extension() is not owner or not self.item_use_enabled
+                        or self._state.get(key) != before or self._find_item(iid) is not item
+                        or not self._can_auto_use(item) or item.get("held") != held):
+                    return False
+            self._log_event(f"[决策] 使用 {iid}：{label} {current}->{current + gain}（上限 {cap}）")
+            self._last_use_failed = False
+            sent = await self.cmd_use(iid)
+            if self.dry_run:
+                break
+            if not sent or self._last_use_failed:
+                self._log_event(f"[决策] {iid} 未确认成功，停止本轮用药")
+                return False
+            if self._find_item(iid) is not item:
+                return False  # 等待时背包已被替换，不覆盖新数据
+            if item.get("held") == held:
+                item["held"] = held - 1
+            # 消息处理有时已根据回执写入真实增量，不能再累加一次。
+            if self._state.get(key) == before:
+                self._state[key] = current + gain
+            self._state["values_ts"] = time.time()
+            self._save_state()
+            if (self._state.get(key) or 0) <= current or item.get("held") != held - 1:
+                return False
+        return True
+
+'''),
+    ('        plans: list[tuple[int, str]] = []', '''        # 只在「更好的道具」实际接管本账号时启用，保留其他插件和内置策略。
+        owner = self._item_extension()
+        ordered_restore = getattr(owner, "NAME", None) == "better_items"
+        restores = {}
+'''),
+    ('                    plans.append((item_id, f"灵视 {spirit}->{spirit + gain}（上限 {spirit_cap}）"))', '''                    if ordered_restore:
+                        restores[item_id] = ("spirit", gain, spirit)
+'''),
+    ('                    plans.append((item_id, f"业力 {karma}->{karma + gain}（上限 {karma_cap}）"))', '''                    if ordered_restore:
+                        restores[item_id] = ("karma", gain, karma)
+'''),
+    ('        for item_id, reason in plans:', '''        # 计划过滤完再按恢复量排序。灵视、业力各自排序，其他道具的位置不变。
+        if restores:
+            for key in ("spirit", "karma"):
+                slots = [n for n, (iid, _) in enumerate(plans)
+                         if iid in restores and restores[iid][0] == key]
+                ranked = sorted((plans[n] for n in slots),
+                                key=lambda row: (restores[row[0]][1], int(row[0])))
+                for n, row in zip(slots, ranked):
+                    plans[n] = row
+'''),
+    ('            if plugins and "before_item_use" in plugins.subs and str(item_id) != "104" and not self.dry_run:', '''            if item_id in restores:
+                if not await self._use_restore_stack(owner, items[item_id], *restores[item_id]):
+                    break
+                continue
+'''),
+]
 
 
 def render(rules, originals, code, package):

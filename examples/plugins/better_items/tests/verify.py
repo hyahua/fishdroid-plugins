@@ -17,7 +17,7 @@ from app.main import Main, ConsolePlugins
 assert issubclass(ConsolePlugins,ph.Plugins)
 assert Main._best_stamina_item is ItemsMixin._best_stamina_item
 assert Main._item_allowed is RuntimeMixin._item_allowed
-from app import better_lifecycle140 as lc, item_catalog as cat, better_rules140 as b
+from app import better_lifecycle141 as lc, item_catalog as cat, better_rules141 as b
 Extension=module("ItemBindings").ItemExtensionMixin
 Manager=ConsolePlugins
 from app.item_policy import get_item_policy
@@ -214,6 +214,7 @@ if "--ui" in sys.argv:
     subprocess.run(["node",str(HERE/"verify.cjs"),str(root/list_js)],input=json.dumps(data).encode(),check=True)
 exec((HERE/"twin_test.py").read_text("utf8"))
 exec((HERE/"wangji_test.py").read_text("utf8"))
+exec((HERE/"restore_test.py").read_text("utf8"))
 p.VERSION=version
 manager=Manager(p,root)
 assert b.NAME in manager.entries and manager.entries[b.NAME]["trusted"]
@@ -293,7 +294,7 @@ except ValueError as exc:
     assert "变化" in str(exc),exc
     assert b.NAME in manager.entries
 watch.write_bytes(patched)
-import app.better_lifecycle140 as native
+import app.better_lifecycle141 as native
 native.put=failed_write
 try:
     remove()

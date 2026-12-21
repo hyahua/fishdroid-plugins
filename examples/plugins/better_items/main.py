@@ -85,7 +85,7 @@ def enabled(p, uid=None):
         return False
     m = h.entries[NAME]
     if (not m.get("signed") or h.config[NAME].get("settings", {}).get("restore_patch")
-            or h.config[NAME]["mode"] != "takeover" or m["version"] != "1.4.0"
+            or h.config[NAME]["mode"] != "takeover" or m["version"] != "1.4.1"
             or not {"panel","read_bag","use_item","control_bait","control_stamina","control_cast","background_task"} <= set(m["permissions"])):
         return False
     uid = uid or p._current_uin()
