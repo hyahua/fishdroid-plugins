@@ -16,6 +16,7 @@ class Trial(Core, ModesMixin, CastingMixin):
     karma_cap=spirit_cap=10000
     stamina_regen=360
     cast_interval=5
+    def _item_history(self, iid, result):self.s.setdefault("history", []).append((iid,result))
     def _pending_charm(self):return False
     def _pause_reason(self):return False
     def _rare_cleanse_blocks_cast(self):return False

@@ -1,11 +1,12 @@
 """在 verify.py 的临时宿主里重放体力不足，拦截所有发送。"""
 class Trial(Core, module("StaminaMixin").StaminaMixin):
     group_a="1234"
+    dry_run=False
     item_use_enabled=True
     cast_interval=5
     _last_use_failed=False
     def _bag_is_stale(self): return False
-    def _mark_stamina(self,energy,cap,**kw): self.energy,self.cap=energy,cap
+    def _mark_stamina(self,energy,cap,**kw): self.energy,self.cap=energy,cap; self.s.update(stamina=energy,stamina_max=cap)
     def _save_state(self): pass
     def _log_event(self,*args): pass
     def _exhaust_free_cast_on_shortage(self,info): pass

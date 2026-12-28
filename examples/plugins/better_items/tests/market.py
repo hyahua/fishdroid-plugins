@@ -39,7 +39,7 @@ async def exercise(source, root):
     h.market_read = local
     raw, m = await h.catalog_package(NAME)
     assert m["signed"] and h.platform in m["platforms"]
-    assert m["min_core_version"] == "7.0.1" and m["bindings"]["item_rules"] == 2
+    assert m["min_core_version"] == "7.1.6" and m["bindings"]["item_rules"] == 2
     assert not m.get("memory_binding") and not m.get("install_patch") and not m.get("compat_error")
     import base64
     package = m["sha256"]

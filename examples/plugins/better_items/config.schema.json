@@ -14,5 +14,20 @@
     "type": "boolean",
     "scope": "global",
     "default": false
+  },
+  "prefer_twin": {
+    "label": "归元双生优先",
+    "type": "boolean",
+    "default": true
+  },
+  "priority_items": {
+    "label": "优先道具",
+    "type": "string",
+    "default": ""
+  },
+  "exclusive": {
+    "label": "互斥道具组",
+    "type": "string",
+    "default": ""
   }
 }

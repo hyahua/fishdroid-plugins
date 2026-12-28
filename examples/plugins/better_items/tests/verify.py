@@ -34,6 +34,7 @@ class Core(Extension,RuntimeMixin,ItemsMixin):
     _default_uin="11"
     cfg={}
     group_a="1234"
+    group_b="5678"
     game_bot="8888"
     def pond_upgrade_amount(self):return 0
     mode="invert"
@@ -203,6 +204,16 @@ assert answer["chart"][0]["label"]=="归墟髓"
 ctx["settings"]["show_stock"]=False
 assert "chart" not in handle(ctx)["ui"]
 assert handle(dict(event="on_start"))=={}
+def selection(settings=None, **data):
+    return handle(dict(event="before_item_plan", mode="takeover", settings=settings or {},
+                       data=dict(items=["25","13","48","26","7"], **data)))
+assert not selection()
+assert not selection(dict(paused=True),item_owner=True)
+assert selection(item_owner=True)["items"]==["13","25","26","7"]
+assert selection(item_owner=True,linked_cast=True)["items"]==["48","25","26","7"]
+assert selection(dict(prefer_twin=False,priority_items="26,7",exclusive="25,26"),item_owner=True,
+                 linked_cast=True)["items"]==["13","26","7"]
+assert selection(dict(exclusive="25,26"),item_owner=True,active_items=["26"])["items"]==["13","7"]
 packet=dict(instance=[NAME,"11"],context=ctx,sha256=m["sha256"],path=str(package))
 worker=subprocess.run([sys.executable,"-I","-S","-B",str(ph.__file__)],
                       input=json.dumps(packet).encode()+b"\n",capture_output=True,check=True,timeout=10)
@@ -249,6 +260,9 @@ async def restart():
             conf=dict(enabled=True,accounts=["11","12"],mode="takeover",settings={},groups={},overrides={})
             conf.update(kw)
             await manager.change(dict(action="save",id=NAME,confirm=m["sha256"],config=conf))
+        await configure(settings={"priority_items":"26","exclusive":"25,26","prefer_twin":False})
+        actual=await manager.dispatch("before_item_plan","11",{"items":["25","26","13","48"]})
+        assert actual.get("items")==["13","26"],(actual,list(manager.logs)[-4:])
         await configure(groups={"11":[]},overrides={"12":{"show_stock":False}})
         assert not b.enabled(p,"11") and b.enabled(p,"12")
         await manager.dispatch("on_panel","12",{},only=NAME)

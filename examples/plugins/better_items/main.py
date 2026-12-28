@@ -1,4 +1,4 @@
-"""插件工作进程只负责生成只读面板。道具操作由注册的本体接口完成。"""
+"""接管账号的计划排序、可选互斥与只读面板。发送和回执由本体验证。"""
 
 MODES = {"": "无", "invert": "倒转", "rotate": "轮转", "weave": "编织",
          "starhole": "星孔", "custom": "自定义"}
@@ -10,8 +10,44 @@ def passes(rule, mode, held):
     return not rule.get("reserve") or (type(held) is int and held > rule["reserve"])
 
 
+def ids(raw):
+    return list(dict.fromkeys(k.strip() for k in raw.replace("，", ",").split(",")
+                              if k.strip().isdigit()))
+
+
+def plan(ctx):
+    data, settings = ctx.get("data", {}), ctx.get("settings", {})
+    if not data.get("item_owner") or settings.get("paused") or ctx.get("mode") != "takeover":
+        return {}
+    items = list(data.get("items", []))
+    potions = {"1","6","13","14","15","16"}
+    if "48" in items and potions.intersection(items):
+        if data.get("linked_cast") and settings.get("prefer_twin", True):
+            items = [key for key in items if key not in potions]
+        else:
+            items.remove("48")
+    priority = ids(settings.get("priority_items", ""))
+    # 不改变保留库存、溢出条件、授权或本体已筛选掉的项目。
+    first = potions | {"2","8","17","18","19","20","48"}
+    def rank(key):
+        if key in first:
+            return -1
+        return priority.index(key) if key in priority else len(priority)
+    items.sort(key=rank)
+    groups = [set(ids(line)) for line in settings.get("exclusive", "").replace("；",";").split(";")]
+    chosen = set(data.get("active_items", []))
+    result = []
+    for key in items:
+        if key not in first and any(key in group and group.intersection(chosen) for group in groups):
+            continue
+        result.append(key)
+        chosen.add(key)
+    return {"action":"MODIFY","items":result}
+
+
 def handle(ctx):
-    """面板只读，不查询游戏，不在启动或普通保存时修改程序。"""
+    if not ctx.get("debug") and ctx.get("event") == "before_item_plan":
+        return plan(ctx)
     if ctx.get("debug") or ctx.get("event", "on_panel") != "on_panel":
         return {}
     data = ctx.get("data", {})
@@ -39,6 +75,12 @@ def handle(ctx):
     stat("归元双生", "开" if rules.get("48", {}).get("twin") else "关")
     lines = ["道具管理已接管 · " + stats[0]["value"],
              "仅核对模式和保留数量。允许溢出、忘机和归元仍须满足使用条件。"]
+    if settings.get("priority_items"):
+        lines.append("优先使用 " + "、".join(labels(i) for i in ids(settings["priority_items"])))
+    if settings.get("exclusive"):
+        lines.append("互斥组 " + settings["exclusive"][:100])
+    if rules.get("48", {}).get("twin"):
+        lines.append("同轮补药优先 " + ("归元双生" if settings.get("prefer_twin", True) else "体力药"))
     limited = 0
     for key, r in active.items():
         held = bag.get(key)
