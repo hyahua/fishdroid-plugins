@@ -44,6 +44,7 @@ class Core(Extension,RuntimeMixin,ItemsMixin):
     stamina_overflow_max=0
     def _get(self,k,d=None):return self.cfg.get(k,d)
     def _all_uins(self):return ["11","12"]
+    def _acc_get(self,k,d=None):return self._acc_get_for(self._current_uin(),k,d)
     def _acc_get_for(self,u,k,d):return {"group_a":"1234", "group_b":"5678"}.get(k,d)
     def apply_config(self,c):self.cfg.update(c)
     def fishing_mode(self):return self.mode
@@ -120,6 +121,36 @@ assert not p._can_auto_use(x)
 p.mode="invert"
 save(2,new(reserve=-1),status=400)
 save(2,new(only="other"),status=400)
+for bad in (["other"], ["invert","invert"], ["weave",False], {}, [None]):
+    save(2,new(only=bad),status=400)
+options=["invert","weave_first","starhole_rotate","custom"]
+save(2,new(only=options,reserve=8))
+assert next(row for row in get()["items"] if row["id"]==2)["better"]["only"]==options
+for p.mode,phase,ok in (("invert","",True),("rotate","",False),("custom","",True),
+                        ("weave","weave",True),("weave","drain",False),("weave","rest",False),
+                        ("starhole","invert",False),("starhole","rotate",True)):
+    p.s["weave_phase"]=p.s["starhole_phase"]=phase
+    x["held"]=9
+    assert p._can_auto_use(x)==ok,(p.mode,phase)
+    view=b.panel(p,"11")
+    assert view["better_rules"]["2"]["mode_blocked"]== (not ok)
+    panel=handle(dict(data=view,account=dict(items=[x])))["panel"]
+    assert "编织·第一竿" in panel and "星孔轮转" in panel
+    x["held"]=8
+    assert not p._can_auto_use(x)
+x["held"]=10
+for p.mode,phase in (("weave","drain"),("starhole","invert")):
+    p.s[p.mode+"_phase"]=phase
+    save(2,new(only=p.mode))
+    assert p._can_auto_use(x)
+    save(2,new(only=["weave_drain","starhole_invert"]))
+    assert p._can_auto_use(x)
+save(2,{"mode":"inherit"})
+assert not p._can_auto_use(x)
+p.mode="invert"
+p.s.pop("weave_phase")
+p.s.pop("starhole_phase")
+print("OK multi-select, stage boundaries, panel, reserve and legacy inheritance")
 save(2,new(overflow=True),status=400)
 save(2,new(reserve=True),status=400)
 p.s["last_bag_ts"]=0

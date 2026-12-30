@@ -4,8 +4,16 @@ MODES = {"": "无", "invert": "倒转", "rotate": "轮转", "weave": "编织",
          "starhole": "星孔", "custom": "自定义"}
 
 
+MODES.update(weave_first="编织·第一竿", weave_drain="编织·倒转阶段",
+             starhole_invert="星孔倒转", starhole_rotate="星孔轮转")
+
+
+def blocked(rule, mode):
+    return rule.get("mode_blocked", False) or (rule.get("only") and rule["only"] != mode)
+
+
 def passes(rule, mode, held):
-    if rule.get("only") and rule["only"] != mode:
+    if blocked(rule, mode):
         return False
     return not rule.get("reserve") or (type(held) is int and held > rule["reserve"])
 
@@ -68,7 +76,7 @@ def handle(ctx):
     stats = []
     def stat(key, value):
         stats.append({"label": key, "value": value})
-    stat("钓鱼模式", MODES.get(mode, "未知"))
+    stat("钓鱼模式", MODES.get(data.get("stage") or mode, "未知"))
     stat("有扩展设置", len(active))
     stat("允许溢出", sum(bool(r.get("overflow")) for r in active.values()))
     stat("忘机追加", "开" if rules.get("20", {}).get("wangji") else "关")
@@ -85,14 +93,15 @@ def handle(ctx):
     for key, r in active.items():
         held = bag.get(key)
         tags = []
-        if r["only"]:
-            tags.append("仅" + MODES[r["only"]])
+        options = r.get("mode_options") or ([r["only"]] if r["only"] else [])
+        if options:
+            tags.append("仅" + "、".join(MODES[k] for k in options))
         if r["reserve"]:
             tags.append("保留 " + str(r["reserve"]))
         for flag, name in (("overflow","可溢出"), ("wangji","追加编织双生"), ("twin","追加双生")):
             if r.get(flag):
                 tags.append(name)
-        if r["only"] and r["only"] != mode:
+        if blocked(r, mode):
             tags.append("模式不符")
             limited += 1
         elif r["reserve"] and held is None:

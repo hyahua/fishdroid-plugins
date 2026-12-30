@@ -20,7 +20,7 @@ async def exercise(source, root):
     version, module = load_core(root)
     ph = module("Plugins")
     import contextvars
-    p = SimpleNamespace(group_a="1234",game_bot="8888",_UIN=contextvars.ContextVar("uid"),pond_upgrade_amount=lambda:0,VERSION=version, _accounts={"11": {}, "12": {}},
+    p = SimpleNamespace(_get=lambda k,d=None:d,group_a="1234",game_bot="8888",_UIN=contextvars.ContextVar("uid"),pond_upgrade_amount=lambda:0,VERSION=version, _accounts={"11": {}, "12": {}},
                         _all_uins=lambda: ["11", "12"], anchor_entries={}, hubs={},
                         _acc_get_for=lambda uid,k,d: "1234" if k=="group_a" else d)
     from app.main import ConsolePlugins as Parent
@@ -39,7 +39,7 @@ async def exercise(source, root):
     h.market_read = local
     raw, m = await h.catalog_package(NAME)
     assert m["signed"] and h.platform in m["platforms"]
-    assert m["min_core_version"] == "7.1.6" and m["bindings"]["item_rules"] == 2
+    assert m["min_core_version"] == "7.1.13" and m["bindings"]["item_rules"] == 2
     assert not m.get("memory_binding") and not m.get("install_patch") and not m.get("compat_error")
     import base64
     package = m["sha256"]

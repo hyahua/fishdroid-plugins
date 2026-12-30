@@ -1,9 +1,9 @@
 {
   "api_version": 5,
-  "min_core_version": "7.1.6",
+  "min_core_version": "7.1.13",
   "id": "better_items",
   "name": "更好的道具",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "platforms": [
     "windows",
     "android"

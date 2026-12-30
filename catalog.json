@@ -140,10 +140,10 @@
     },
     {
       "api_version": 5,
-      "min_core_version": "7.1.6",
+      "min_core_version": "7.1.13",
       "id": "better_items",
       "name": "更好的道具",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "platforms": [
         "windows",
         "android"
@@ -240,8 +240,8 @@
           "wangji_weave_twin"
         ]
       },
-      "size": 6242,
-      "sha256": "0543d6ebf2aec816b6e4aa99bb723ba45630507fd58fad0a990fa887f8f6cd40",
+      "size": 6562,
+      "sha256": "d2bbf841871d01de5b11b772e66c96e0ec7f5dbbe63e29c24c0afe2d53968b6a",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip"
     },
     {
