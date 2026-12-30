@@ -42,6 +42,13 @@ setImmediate(()=>{
  const action=label=>[...d.querySelectorAll(".bi-actions button")].find(btn=>btn.textContent===label).click();
  openModes();
  assert(!visible("weave_first") && !visible("starhole_rotate"));
+ assert(box("first_or_rotate"));
+ box("first_or_rotate").click();
+ action("确定");
+ assert(q('[data-modes="1"]').textContent.includes("编织第一竿或星孔轮转"));
+ openModes();
+ assert(box("first_or_rotate").checked);
+ box("first_or_rotate").click();
  box("invert").click();
  box("weave").click();
  assert(visible("weave_first") && !visible("starhole_rotate"));

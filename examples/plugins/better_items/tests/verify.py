@@ -123,6 +123,13 @@ save(2,new(reserve=-1),status=400)
 save(2,new(only="other"),status=400)
 for bad in (["other"], ["invert","invert"], ["weave",False], {}, [None]):
     save(2,new(only=bad),status=400)
+assert any(o["id"]=="first_or_rotate" for o in get()["mode_options"])
+save(2,new(only="first_or_rotate"))
+for p.mode,phase,ok in (("weave","weave",True),("weave","drain",False),("starhole","invert",False),("starhole","rotate",True)):
+    p.s["weave_phase"]=p.s["starhole_phase"]=phase
+    assert p._can_auto_use(x)==ok
+    view=b.panel(p,"11")
+    assert "编织第一竿或星孔轮转" in handle(dict(data=view,account=dict(items=[x])))["panel"]
 options=["invert","weave_first","starhole_rotate","custom"]
 save(2,new(only=options,reserve=8))
 assert next(row for row in get()["items"] if row["id"]==2)["better"]["only"]==options

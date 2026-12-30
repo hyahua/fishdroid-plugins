@@ -66,6 +66,7 @@ def handle(ctx):
             result["ui"] = {}
         return result
     mode, rules = data["fishing"], data["better_rules"]
+    mode_labels = data.get("mode_labels", MODES)
     names = data.get("names", {})
     settings = ctx.get("settings", {})
     bag = {str(it["id"]): it["held"] for it in ctx["account"].get("items", [])
@@ -83,6 +84,10 @@ def handle(ctx):
     stat("归元双生", "开" if rules.get("48", {}).get("twin") else "关")
     lines = ["道具管理已接管 · " + stats[0]["value"],
              "仅核对模式和保留数量。允许溢出、忘机和归元仍须满足使用条件。"]
+    batch = data.get("batch", {})
+    if batch.get("enabled"):
+        lines.append("批量补充体力 · 目标 " + str(batch["target"]) +
+                     (" · 已确认 " + str(batch["confirmed"]) + " 瓶" if batch.get("active") else ""))
     if settings.get("priority_items"):
         lines.append("优先使用 " + "、".join(labels(i) for i in ids(settings["priority_items"])))
     if settings.get("exclusive"):
@@ -94,8 +99,10 @@ def handle(ctx):
         held = bag.get(key)
         tags = []
         options = r.get("mode_options") or ([r["only"]] if r["only"] else [])
-        if options:
-            tags.append("仅" + "、".join(MODES[k] for k in options))
+        if r.get("mode_invalid"):
+            tags.append("有失效模式，已禁止使用，请重新选择")
+        elif options:
+            tags.append("仅" + "、".join(mode_labels.get(k,k) for k in options))
         if r["reserve"]:
             tags.append("保留 " + str(r["reserve"]))
         for flag, name in (("overflow","可溢出"), ("wangji","追加编织双生"), ("twin","追加双生")):

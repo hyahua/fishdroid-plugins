@@ -140,10 +140,10 @@
     },
     {
       "api_version": 5,
-      "min_core_version": "7.1.13",
+      "min_core_version": "7.1.14",
       "id": "better_items",
       "name": "更好的道具",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "platforms": [
         "windows",
         "android"
@@ -166,7 +166,8 @@
       "requires_capabilities": {
         "plugin_ui": 1,
         "host_bindings": 1,
-        "item_rules": 2
+        "item_rules": 2,
+        "item_mode_options": 1
       },
       "ui": {
         "version": 1,
@@ -238,10 +239,60 @@
         "followups": [
           "guiyuan_twin",
           "wangji_weave_twin"
+        ],
+        "mode_options": [
+          {
+            "id": "invert",
+            "label": "倒转"
+          },
+          {
+            "id": "rotate",
+            "label": "轮转"
+          },
+          {
+            "id": "weave",
+            "label": "编织",
+            "children": [
+              {
+                "id": "weave_first",
+                "label": "编织·第一竿"
+              },
+              {
+                "id": "weave_drain",
+                "label": "编织·倒转阶段"
+              }
+            ]
+          },
+          {
+            "id": "starhole",
+            "label": "星孔",
+            "children": [
+              {
+                "id": "starhole_invert",
+                "label": "星孔倒转"
+              },
+              {
+                "id": "starhole_rotate",
+                "label": "星孔轮转"
+              }
+            ]
+          },
+          {
+            "id": "custom",
+            "label": "自定义"
+          },
+          {
+            "id": "first_or_rotate",
+            "label": "编织第一竿或星孔轮转",
+            "any_of": [
+              "weave_first",
+              "starhole_rotate"
+            ]
+          }
         ]
       },
-      "size": 6562,
-      "sha256": "d2bbf841871d01de5b11b772e66c96e0ec7f5dbbe63e29c24c0afe2d53968b6a",
+      "size": 7135,
+      "sha256": "655aa19f2384d3bf648d6c6e1866448a1b1174c559626340e8e8b2050521d61e",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip"
     },
     {
