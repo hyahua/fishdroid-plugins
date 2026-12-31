@@ -104,6 +104,14 @@ def save(i,rule,scope="account",status=200):
     assert res.status==status,res.text
 def get():
     return json.loads(request("GET",items_api.handle_items).text)
+assert get()["reserve_actions"]==m["item_rules"]["reserve_actions"]
+assert len(get()["items"])==88
+save(51,new(reserve=1))
+assert b.discard_reserve(p,51)==1
+save(51,new(reserve=2),status=400)
+save(51,new(reserve=0))
+assert b.discard_reserve(p,51)==0
+save(51,{"mode":"inherit"})
 x=add(2)
 assert b.enabled(p) and not b.enabled(p,"12")
 assert p._can_auto_use(x)

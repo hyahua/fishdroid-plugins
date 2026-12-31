@@ -18,9 +18,63 @@ function edit(id,k,val){
  if(el.type==="checkbox")el.click();
  else{el.value=val;el.dispatchEvent(new w.Event("input",{bubbles:true}));el.dispatchEvent(new w.Event("change",{bubbles:true}));}
 }
-w.ItemListUI.open({uin:"11",toast:s=>errors.push(s)});
-setImmediate(()=>{
+const tick=()=>new Promise(done=>setImmediate(done));
+(async()=>{
+ const options={uin:"11",toast:s=>errors.push(s)};
+ data.better_active=false;
+ w.ItemListUI.open(options);
+ await tick();
+ assert(!q("[data-reserve-action]"));
+ q("[data-close]").click();
+ data.better_active=true;
+ w.ItemListUI.open(options);
+ await tick();
+ q("[data-reserve-action]").click();
+ q("[data-close]").click();
+ await tick();
+ assert.equal(post,undefined);
+ const extra={...data.items[0],id:500,hold_limit:null};
+ const invalid={...data.items[0],id:501,better:{...data.items[0].better,only:"retired"}};
+ data.items.push(extra,invalid);
+ w.ItemListUI.open({...options,scope:"default"});
+ await tick();
+ q("[data-reserve-action]").click();
+ q("[data-reserve-action]").click();
+ q("[data-save]").click();
+ await tick();
+ assert.equal(post.scope,"default");
+ assert.equal(post.uin,"*");
+ assert.equal(post.items[51].better.reserve,1);
+ assert(!post.items[500] && !post.items[501]);
+ assert(!Object.hasOwn(post,"item_discard_enabled"));
+ data.items.splice(-2);
+ post=undefined;
+ console.log("OK inactive, cancel, default, repeated click, invalid mode and unknown capacity");
+ w.ItemListUI.open(options);
+ setImmediate(()=>{
  assert(q(".il-title"),errors.join());
+ const collect=()=>q("[data-sort]").nextElementSibling;
+ assert.equal(collect().textContent,"全收集");
+ const original=data.items.map(i=>[i.id,i.hold_limit,i.mode]);
+ q('[data-cat="charm"]').click();
+ q("[data-search]").value="星孔";
+ q("[data-search]").dispatchEvent(new w.Event("input",{bubbles:true}));
+ collect().click();
+ assert.equal(post,undefined);
+ assert.equal(q('[data-id="51"][data-bi="reserve"]').value,"1");
+ q("[data-search]").value="";
+ q("[data-search]").dispatchEvent(new w.Event("input",{bubbles:true}));
+ q('[data-cat="all"]').click();
+ assert.equal(original.length,88);
+ for(const [id,limit,mode] of original){
+   const reserve=q('[data-id="'+id+'"][data-bi="reserve"]');
+   assert.equal(Number(reserve.value),Math.max(1,limit-1),String(id));
+   assert.equal(q('[data-id="'+id+'"][data-role="discard"]').checked,mode==="discard");
+ }
+ assert(!q('[data-id="101"]'));
+ edit(51,"reserve","0");
+ assert.equal(q('[data-id="51"][data-bi="reserve"]').value,"0");
+ console.log("OK collect all 88 across filters, no automatic save");
  assert(q(".better-items .bi-reserve[data-label=保留数量]"));
  assert(q(".better-items .bi-only[data-label=模式限制]"));
  assert(q(".better-items .bi-overflow[data-label=允许溢出]"));
@@ -84,6 +138,13 @@ setImmediate(()=>{
  assert.equal(post.items[20].better.wangji,true);
  assert.equal(post.items[20].mode,undefined);
  assert.equal(post.items[48].mode,undefined);
+ assert.equal(post.items[51].better.reserve,0);
+ assert.equal(post.items[34].better.reserve,9);
+ assert.equal(post.items[103].better.reserve,2);
+ assert.equal(post.items[61].better.reserve,1);
+ assert.equal(post.items[104].better.reserve,2);
+ assert.equal(post.items[3].better.reserve,9);
+ assert(!post.items[101]);
  assert.equal(post.items[16].mode,"inherit");
  setImmediate(()=>{
    conflict=true;
@@ -101,3 +162,4 @@ setImmediate(()=>{
    });
  });
 });
+})().catch(err=>{console.error(err);process.exitCode=1;});

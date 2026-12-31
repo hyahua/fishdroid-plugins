@@ -1,9 +1,9 @@
 {
   "api_version": 5,
-  "min_core_version": "7.1.14",
+  "min_core_version": "7.1.17",
   "id": "better_items",
   "name": "更好的道具",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "platforms": [
     "windows",
     "android"
@@ -27,11 +27,12 @@
     "plugin_ui": 1,
     "host_bindings": 1,
     "item_rules": 2,
-    "item_mode_options": 1
+    "item_mode_options": 1,
+    "item_reserve": 1
   },
   "ui": {
     "version": 1,
-    "description": "按账号管理道具的使用模式、保留数和溢出许可。点「道具管理」编辑规则，点「查看结果」检查当前背包和限制。",
+    "description": "在「道具管理」设置模式、保留数量和溢出许可。排序右侧的「全收集」可批量填写保留数，保存后生效。",
     "quick": [
       "$panel"
     ],
@@ -148,6 +149,20 @@
           "weave_first",
           "starhole_rotate"
         ]
+      }
+    ],
+    "reserve_actions": [
+      {
+        "id": "collect_all",
+        "label": "全收集",
+        "categories": [
+          "consumable",
+          "bait",
+          "charm"
+        ],
+        "field": "reserve",
+        "offset": -1,
+        "minimum": 1
       }
     ]
   }
