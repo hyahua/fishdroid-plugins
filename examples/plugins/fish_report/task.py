@@ -1,5 +1,12 @@
 """FishReport API 4 task. This file runs only in the background process."""
 import hashlib
+import os
+
+# This runs in an isolated job process. Limit native thread stacks before
+# importing numerical modules under the mobile worker's memory limit.
+if os.name == "posix":
+    for _key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[_key] = "1"
 import time
 import re
 from datetime import datetime, timedelta
@@ -329,6 +336,7 @@ def _run(c):
     for old in reports.glob("*.png"):
         if old.stat().st_mtime<cutoff:old.unlink(missing_ok=True)
     messages=[]
+    summaries=[]
     deliver=[]
     ui = {}
     for uid,p in c["profiles"].items():
@@ -355,44 +363,36 @@ def _run(c):
         reply=c["event"]=="on_command" and opt["reply_image"]
         if c["event"] == "on_panel":
             ui = panel_summary(info, title, name)
-        if not info.has_records:
-            pending=(kind!="daily" and opt["auto_ocr"]
-                     and awaiting_result(home,uid,start.timestamp(),until.timestamp()))
-            messages.append(name+" · "+title+("等待共享识别" if pending else "暂无有效结算图"))
-            if reply or c["event"] == "on_panel":
-                from poster_support import empty_report
-                path=reports/f"{uid}_{kind}_{time.time_ns()}.png"
-                empty_report(path,title,name,start,end,opt["auto_ocr"],pending)
-                if reply:
-                    deliver.append(dict(to="reply",image=path.name))
-            continue
-        from app.fish_report import render_poster_pages
+        as_text = (c["job"].get("poster_format") or opt.get("poster_format")) == "文字海报"
+        pending = (not info.has_records and kind!="daily" and opt["auto_ocr"]
+                   and awaiting_result(home,uid,start.timestamp(),until.timestamp()))
+        summary = (f"{name} · {title} {info.fish_count} 条，金币 {info.coins_earned}，精灵 {info.spirit_encounters}，幽影 {info.shadow_encounters}"
+                   if info.has_records else name+" · "+title+("等待共享识别" if pending else "暂无有效结算图"))
+        summaries.append(summary)
         filename=f"{uid}_{kind}_{end:%Y%m%d_%H%M}.png" if kind=="daily" else f"{uid}_{kind}_{time.time_ns()}.png"
         path=reports/filename
-        style=c["job"].get("style") or opt["style"]
-        if style=="原版自动" or not info.fish:
-            render_poster_pages(info,path,title=title+" · "+name[:10],account_name=name)
-        elif style in ("原版长图","原版收藏宽图"):
-            from app.fish_report import render_tall_report,render_collector_report,_save_compact_png
-            caption=title+" · "+name[:10]
-            poster=render_tall_report(info,caption) if style=="原版长图" else render_collector_report(info,caption,account_name=name)
-            _save_compact_png(poster,path)
+        if as_text:
+            from text_poster import poster
+            text=poster(info,title,name,start,end,pending,opt["auto_ocr"])
+            messages.append(text)
+            payload=dict(text=text)
         else:
-            from artwork import render
-            from collections import Counter
-            counts=Counter()
-            for f in info.fish:
-                counts[f.fish_name,f.rarity]+=f.count
-            fish=[(n,r,k) for (n,r),k in counts.items() for _ in range(k)]
-            render(path,style,title,name,start,end,fish,info.coins_earned,info.experience_earned,
-                   info.spirit_encounters,info.shadow_encounters)
-        messages.append(f"{name} · {title} {info.fish_count} 条，金币 {info.coins_earned}，精灵 {info.spirit_encounters}，幽影 {info.shadow_encounters}")
-        if reply:deliver.append(dict(to="reply",image=filename))
-        if kind=="daily" and opt["push"] and db.get_state("last_push")!=filename:
+            messages.append(summary)
+            if info.has_records:
+                from app.fish_report import render_poster_pages
+                render_poster_pages(info,path,title=title+" · "+name[:10],account_name=name)
+            elif reply or c["event"]=="on_panel":
+                from poster_support import empty_report
+                empty_report(path,title,name,start,end,opt["auto_ocr"],pending)
+            payload=dict(image=filename)
+        if reply:
+            deliver.append(dict(to="reply",**payload))
+        # A format change must not deliver a second daily report for this period.
+        if kind=="daily" and info.has_records and opt["push"] and db.get_state("last_push")!=filename:
             db.set_state("last_push",filename)
-            deliver.append(dict(to="admins",uid=uid,image=filename))
+            deliver.append(dict(to="admins",uid=uid,**payload))
     msg="\n".join(messages) or "暂时没有符合条件的账号"
-    result = dict(log=msg,panel=msg,deliver=deliver)
+    result = dict(log="\n".join(summaries) or msg,panel=msg,deliver=deliver)
     if c["event"] == "on_panel":
         result["ui"] = ui
     return result

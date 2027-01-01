@@ -11,18 +11,9 @@
     ]
   },
   "style": {
-    "type": "select",
-    "label": "海报样式",
-    "default": "原版自动",
-    "options": [
-      "原版自动",
-      "落日海湾",
-      "月下锦鲤",
-      "像素渔场",
-      "深海声呐",
-      "原版长图",
-      "原版收藏宽图"
-    ]
+    "type": "string",
+    "label": "旧版样式记录（不生效）",
+    "default": ""
   },
   "nickname": {
     "type": "string",
@@ -41,7 +32,7 @@
   },
   "reply_image": {
     "type": "boolean",
-    "label": "查询后在原群回复图片（关闭后只在面板生成）",
+    "label": "在原群回复海报（图片或文字）",
     "default": true
   },
   "host_compat": {
@@ -96,5 +87,19 @@
     "type": "boolean",
     "label": "允许跨群查询",
     "default": false
+  },
+  "game_id": {
+    "type": "string",
+    "label": "游戏 ID",
+    "default": ""
+  },
+  "poster_format": {
+    "type": "select",
+    "label": "海报形式",
+    "options": [
+      "默认图片",
+      "文字海报"
+    ],
+    "default": "默认图片"
   }
 }

@@ -8,7 +8,7 @@
 | [更好的道具](examples/plugins/better_items/) | 7.1.17 起 · Android / Windows / Linux | 2.3.1 · 全收集批量保留、护符保护、组合模式、批量补药、优先顺序和忘机归元联动 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
 | [自动查鱼塘](examples/plugins/auto_pond/) | 6.4.0 · Android / Windows | 1.4.0 · 卡片独立查塘，手动和定时共用自动选号、补查、切群及私信统计。安装时确认适配，重启后启用 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [自动查鱼塘 · 旧版补丁](docs/auto_pond-6.3.0.md) | 仅 6.3.0 · Android / Windows | 1.1.0 · 仅搭配 [1.3.0 原始签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/d9db4a9bde2a7cf95fc7049044d42cc2b5cad5c6/examples/plugins/auto_pond.zip) 使用 | [下载旧版补丁](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip) |
-| [今日鱼获·完整版](examples/plugins/fish_report/) | 6.4.0 | 1.3.0 · 鱼获统计卡片、稀有度图表、七种海报样式与多账号查询 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
+| [今日鱼获·完整版](examples/plugins/fish_report/) | 8.0.2 | 1.4.0 · 默认图片、文字海报、多账号查询与游戏身份匹配 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
 | [诗词献祭](examples/plugins/poetry_offering/) | 6.4.0 | 1.2.0 · 内置 300 句，支持自定义词库与排除项，跨账号共用，零点刷新 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/poetry_offering.zip) |
 | [抛收竿策略示例](examples/plugins/strategy_demo/) | 6.0.0 | 直接收竿、短延时、普通竿、替换倒转和动态超时 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/strategy_demo.zip) |
@@ -17,15 +17,17 @@
 | [今日收益合计](examples/plugins/income_sum/) | 5.30.0 | 每分钟在插件日志显示授权账号的收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/income_sum.zip) |
 | [道具计划预览](examples/plugins/item_preview/) | 5.30.0 | 查看普通道具计划，默认只记录。开启跳过 25 会更改计划 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/item_preview.zip) |
 
-**今日鱼获·完整版 1.3.0** 在 6.4.0 插件中心授权账号、以增强模式保存后，点「查看鱼获」选择账号执行本地查询。插件启动时自动从本体献祭簿补录北京时间今天的精灵和幽影，重复启动只补缺失记录，不会自动发图。请开启本体献祭记录。发送 `/今日鱼获 @s` 查当前账号，`/今日鱼获 @a` 为每个有权限的账号分别生成一张海报，`/昨日鱼获 123456789` 按 QQ 号查昨天。结算图识别仍限群 B 收竿到下次抛竿。
+**今日鱼获·完整版 1.4.0** 支持主程序 8.0.2 及以上。8.0.3 起，确认启用完整版会自动停用已开启的轻量版，保留两版各自的设置和数据。8.0.2 请先手动停用轻量版。升级后请核对账号授权，以增强模式保存。「查询昵称和 ID」会在群 A 中 @ 游戏机器人发送「我是谁」，只填写空白项。
 
-完整版使用主程序原生接口，不再修改本体或内置锚。跨群查询默认关闭，升级后请按需开启「允许跨群查询」，账号群范围须为继承。仅本人和管理员可查询，海报在原群可见。支持查询黑名单。[设置与排查](examples/plugins/fish_report/) · [6.1.0 至 6.3.x 下载旧版 1.2.10](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/12a1b5629754e46ce112368e33ef861e3d209f84/examples/plugins/fish_report.zip) · [6.0.x 用户下载 1.2.2](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/e1912fea2085b3225a66566f2e4882212909b0cd/examples/plugins/fish_report.zip)
+默认使用图片海报。发送 `/今日鱼获 文字` 查看文字版，`/今日鱼获 @a 文字` 按账号分别回复，`/昨日鱼获 123456789 图片` 按 QQ 号查询。启动时自动补录当天的精灵和幽影，结算图仍仅识别群 B 收竿至下次抛竿之间的机器人图片。
+
+跨群查询默认关闭，升级后请按需开启「允许跨群查询」，账号群范围须为继承。仅本人和管理员可查询，海报在原群可见。支持查询黑名单。[设置与排查](examples/plugins/fish_report/) · [6.4.0 至 8.0.1 下载 1.3.0](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/5e8dfd9f3d505c7040f13e37a58b856493aefca1/examples/plugins/fish_report.zip) · [6.1.0 至 6.3.x 下载旧版 1.2.10](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/12a1b5629754e46ce112368e33ef861e3d209f84/examples/plugins/fish_report.zip) · [6.0.x 用户下载 1.2.2](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/e1912fea2085b3225a66566f2e4882212909b0cd/examples/plugins/fish_report.zip)
 
 两版均支持自动对应昵称。升级后请确认账号、群授权和回图开关，再保存启用。
 
 ## 今日鱼获 · 海报预览
 
-两个版本都提供六款海报，只能启用其中一个。切换版本前请先停用另一版。两版数据库独立。完整版使用 [Icons8](https://icons8.com) 道具图标。
+完整版保留默认图片和纯文字两种形式，使用 [Icons8](https://icons8.com) 道具图标。以下六款可选样式仅适用于轻量版。
 
 | 5 · 原版长图 | 6 · 原版收藏宽图 |
 | --- | --- |
@@ -33,7 +35,7 @@
 
 ![落日海湾、月下锦鲤、像素渔场、深海声呐，示例数据](previews/today_catch.png)
 
-在插件设置中选择样式，或发送「今日鱼获 2」临时切换。查看[使用说明](examples/plugins/today_catch/)。
+在轻量版设置中选择样式，或发送「今日鱼获 2」临时切换。查看[使用说明](examples/plugins/today_catch/)。
 
 ## 更好的道具 · 手机与电脑安装
 

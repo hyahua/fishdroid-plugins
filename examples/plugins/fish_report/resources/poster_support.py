@@ -51,7 +51,7 @@ def run_checked(task, c):
         note = "海报生成失败（" + reason + "）"
         message = "海报生成失败，请查看插件日志。"
         if isinstance(exc, OverflowError):
-            message = "海报过大，请尝试 /今日鱼获 1 或缩短统计时段。"
-        replies = [dict(to="reply", text=message)] if c["settings"]["reply_image"] else []
+            message = "海报过大，请尝试 /今日鱼获 文字 或缩短统计时段。"
+        replies = [dict(to="reply", text=message)] if c["profiles"].get(c.get("report_target", c["uid"]), {}).get("settings", c["settings"])["reply_image"] else []
         return dict(log=note, panel=note, deliver=replies)
 

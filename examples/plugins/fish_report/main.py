@@ -1,29 +1,58 @@
 import re
-def record_nickname(boxes):
-    """A single name aligned with the character ID above the Level row."""
-    import unicodedata
-    rows = []
-    for b in boxes:
-        txt = unicodedata.normalize("NFKC", str(b["text"])).strip()
-        rows.append((txt, float(b["x0"]), (float(b["y0"])+float(b["y1"]))/2,
-                     max(1., float(b["y1"])-float(b["y0"]))))
-    matches = []
-    for label,x,y,h in rows:
-        if not re.fullmatch(r"ID\s*[:：]?\s*\d{1,15}",label,re.I):
+
+
+_IDENTITY = re.compile(
+    r'(?:(?:咱|我)?(?:还)?记得)?\s*主人(?:的)?昵称(?:是|为|[:：])\s*'
+    r'(?:“([^“”\r\n]{1,64})”|"([^"\r\n]{1,64})"|「([^「」\r\n]{1,64})」)'
+    r'\s*(?:呢|呀|哦)?\s*[,，、。！!~～]?\s*主人(?:的)?\s*(?:ID|ＩＤ)\s*'
+    r'(?:是|为|[:：])\s*([0-9０-９]{1,15})\s*(?:哦|呢|呀|哟|喔|噢)?[~～。！!]*',
+    re.IGNORECASE,
+)
+
+
+def identity_reply(text):
+    if not isinstance(text, str):
+        return None
+    match = _IDENTITY.fullmatch(text.strip())
+    if not match:
+        return None
+    name = next(x for x in match.groups()[:3] if x).strip()
+    if not name or not name.isprintable():
+        return None
+    game_id = "".join(str(int(c)) for c in match[4])
+    return name, game_id
+
+
+def identify(ctx):
+    data = ctx["data"]
+    if data.get("key") != "identify" or ctx.get("debug"):
+        return {}
+    if ctx["event"] == "on_action":
+        return {"query": "identity"}
+    identity = identity_reply(data.get("text"))
+    if not identity or data.get("boxes"):
+        return {}
+    name, game_id = identity
+    label = f"{name} · ID {game_id}"
+    old = ctx["settings"]["nickname"].strip()
+    old_id = ctx["settings"].get("game_id", "").strip()
+    if (old_id and old_id != game_id) or (old and old != name):
+        return dict(accepted=True, message=f"已保留原设置，机器人回复 {label}，请核对")
+    for uid, profile in ctx["profiles"].items():
+        if uid == ctx["uid"]:
             continue
-        for name,left,cy,ch in rows:
-            span = x-left
-            if span < 5*h or abs(cy-y) > max(h,ch)*.65 or not 1 <= len(name) <= 30:
-                continue
-            if not re.fullmatch(r"[\w·•.\-~ ]+",name) or name.isdecimal():
-                continue
-            level = any(re.match(r"level\s*\d",s,re.I) and abs(a-left)<span*.12
-                        and .04*span < b-y < .17*span for s,a,b,_ in rows)
-            status = any(re.search(r"当前体力|持有金币",s.replace(" ",""))
-                         and .13*span < b-y < .34*span for s,a,b,_ in rows)
-            if level and status:
-                matches.append(name)
-    return matches[0] if len(matches)==1 else ""
+        other = profile["settings"]
+        names = [other["nickname"], *re.split("[，,]", other.get("aliases", ""))]
+        if other.get("game_id", "").strip() == game_id or name in {x.strip() for x in names}:
+            return dict(accepted=True, message="与其他账号重复，请核对 " + label)
+    patch = {}
+    if not old:
+        patch["nickname"] = name
+    if not old_id:
+        patch["game_id"] = game_id
+    return dict(accepted=True, settings_patch=patch,
+                message=("已保存 " if patch else "已匹配 ") + label)
+
 
 def blocked_groups(settings):
     tokens = re.split(r"[\s,，、;；]+", settings.get("blacklist_groups", "").strip())
@@ -45,21 +74,8 @@ def handle(ctx):
         job = dict(kind="backfill", encounters=True,
                    invalid_groups=blocked_groups(ctx["settings"]) is None)
         return {"job":job, "panel":"正在补录今日献祭"}
-    if ctx["event"]=="on_action":
-        return {"query":"record"}
-    if ctx["event"]=="on_query":
-        name=record_nickname(ctx["data"]["boxes"])
-        if not name:
-            return
-        old=ctx["settings"]["nickname"].strip()
-        if old:
-            return dict(accepted=True,message=("已匹配 "+name if old==name else "保留 "+old+"，识别为 "+name))
-        for uid,profile in ctx["profiles"].items():
-            options=profile["settings"]
-            names=[options["nickname"],*re.split("[，,]",options.get("aliases",""))]
-            if uid!=ctx["uid"] and name in {s.strip() for s in names}:
-                return dict(accepted=True,message="昵称重复，请核对 "+name)
-        return dict(accepted=True,message="已保存 "+name,settings_patch={"nickname":name})
+    if ctx["event"] in ("on_action", "on_query"):
+        return identify(ctx)
     return report(ctx)
 
 def accept_image(ctx):
@@ -97,7 +113,8 @@ def report(ctx):
         kind = {"昨日鱼获":"yesterday", "鱼获周报":"week"}.get(ctx["settings"].get("panel_period"), "today")
         return {"job":{"kind":kind, "encounters":True}, "ui":{}, "panel":"正在生成本地海报"}
     elif event == "on_command":
-        styles = ['落日海湾', '月下锦鲤', '像素渔场', '深海声呐', '原版长图', '原版收藏宽图']
+        formats = {"文字":"文字海报", "文字海报":"文字海报", "文本":"文字海报",
+                   "图片":"默认图片", "默认图片":"默认图片", "默认":"默认图片", "0":"默认图片"}
         args = ctx["data"].get("args", "").replace("＠", "@").split()
         selector, arg = "", ""
         for token in args:
@@ -106,14 +123,12 @@ def report(ctx):
                 low = low[1:]
             if not selector and (low in ("@a", "@s") or re.fullmatch(r"[1-9][0-9]{2,11}", low)):
                 selector = low
-            elif not arg and token in ["0","1","2","3","4","5","6","原版自动",*styles]:
-                arg = token
+            elif not arg and token in formats:
+                arg = formats[token]
             else:
-                return dict(action="HANDLED",reply="用法 /今日鱼获 或 /昨日鱼获，后接 @s、@a 或 QQ 号，可再加样式 0 至 6。")
-        if arg.isdigit():
-            arg = (["原版自动"] + styles)[int(arg)]
+                return dict(action="HANDLED",reply="用法 /今日鱼获 [@s、@a 或 QQ 号] [图片或文字]。昨日鱼获和鱼获周报同样支持。")
         period = {"/昨日鱼获":"yesterday", "/鱼获周报":"week"}.get(ctx["data"]["command"], "today")
-        job = dict(kind=period, style=arg, query_time=ctx["time"], encounters=True)
+        job = dict(kind=period, poster_format=arg, query_time=ctx["time"], encounters=True)
         if selector and selector not in ("@s", ctx["uid"]):
             allowed = ctx["data"].get("report_accounts")
             if allowed is None:
@@ -127,6 +142,6 @@ def report(ctx):
         profiles = ctx.get("profiles", {})
         enabled = sum(profiles.get(u, {}).get("settings", ctx["settings"])["reply_image"] for u in targets)
         if not enabled:
-            result["reply"] = "原群回图已关闭。请在插件面板查看结果，或开启「在原群回复海报」并保存。"
-        result["log"] = f"收到鱼获查询 · {period} · {len(targets)} 个账号 · {enabled} 个原群回图"
+            result["reply"] = "原群回复已关闭。请在插件面板查看结果，或开启「在原群回复海报」并保存。"
+        result["log"] = f"收到鱼获查询 · {period} · {len(targets)} 个账号 · {enabled} 个原群回复"
         return result
