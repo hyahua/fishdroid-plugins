@@ -1,12 +1,12 @@
 # FishDroid 插件仓库
 
-这里提供 [FishDroid](https://github.com/hyahua/fishdroid) 的签名插件、示例源码和[开发指南](docs/插件开发指南.md)。除单独注明的平台限制外，PC 和安卓共用插件包。
+这里提供 [FishDroid](https://github.com/hyahua/fishdroid) 的签名插件、示例源码和[开发指南](docs/插件开发指南.md)。8.0.4 的插件市场优先从镜像下载，失败时尝试 GitHub。Windows 和 Android 共用插件包，Linux 沿用 Android 平台标识，具体兼容性请查看各插件说明。
 
 | 插件源码 | 最低主程序版本 | 用法 | 安装包 |
 | --- | --- | --- | --- |
 | [自动商店](examples/plugins/auto_shop/) | 7.0.3 · Android / Windows | 1.3.0 · 每日共享货架，固定玩家 ID，可改昵称，按余额优先补款或自动均分 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_shop.zip) |
 | [更好的道具](examples/plugins/better_items/) | 7.1.17 起 · Android / Windows / Linux | 2.3.1 · 全收集批量保留、护符保护、组合模式、批量补药、优先顺序和忘机归元联动 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/better_items.zip) |
-| [自动查鱼塘](examples/plugins/auto_pond/) | 6.4.0 · Android / Windows | 1.4.0 · 卡片独立查塘，手动和定时共用自动选号、补查、切群及私信统计。安装时确认适配，重启后启用 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
+| [自动查鱼塘](examples/plugins/auto_pond/) | 6.4.0 · Android / Windows | 1.4.0 · 卡片独立查塘，手动和定时共用自动选号、补查、切群及私信统计。新版使用内置切群接口，启用前核对账号和群授权 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/auto_pond.zip) |
 | [自动查鱼塘 · 旧版补丁](docs/auto_pond-6.3.0.md) | 仅 6.3.0 · Android / Windows | 1.1.0 · 仅搭配 [1.3.0 原始签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/d9db4a9bde2a7cf95fc7049044d42cc2b5cad5c6/examples/plugins/auto_pond.zip) 使用 | [下载旧版补丁](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/pond_fix630.zip) |
 | [今日鱼获·完整版](examples/plugins/fish_report/) | 8.0.2 | 1.4.0 · 默认图片、文字海报、多账号查询与游戏身份匹配 | [下载完整版](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip) |
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
