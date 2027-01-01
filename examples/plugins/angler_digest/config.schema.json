@@ -219,5 +219,41 @@
     "scope": "global",
     "label": "旧版独立识图（已停用）",
     "default": false
+  },
+  "rank_enabled": {
+    "label": "参与全服榜（关闭即停止上传）",
+    "default": true,
+    "scope": "global",
+    "type": "boolean"
+  },
+  "rank_agreed": {
+    "label": "我同意上传以下统计并在群 1126031316 公开排名",
+    "default": false,
+    "scope": "global",
+    "type": "boolean"
+  },
+  "rank_account": {
+    "label": "此账号参加排行",
+    "default": true,
+    "scope": "account",
+    "type": "boolean"
+  },
+  "rank_alias": {
+    "label": "排行昵称（留空使用匿名代号）",
+    "default": "",
+    "scope": "account",
+    "type": "string"
+  },
+  "rank_nick": {
+    "label": "未填排行昵称时使用本体昵称",
+    "default": false,
+    "scope": "account",
+    "type": "boolean"
+  },
+  "rank_fun": {
+    "label": "参加零红非酋榜",
+    "default": false,
+    "scope": "account",
+    "type": "boolean"
   }
 }

@@ -80,6 +80,11 @@ def collect(c, book, today):
         row = days.setdefault(str(today), {})
         row.update(net=stats["income"], rods=stats["casts"],
                    partial=bool(stats.get("partial") or stats.get("anomaly")))
+        if type(stats.get("coins")) is int:
+            row["coins"]=stats["coins"]
+        cfg=c["settings"]
+        opt=c["profiles"][uid].get("settings",cfg)
+        row["rank_ok"]=bool(cfg.get("rank_enabled") and cfg.get("rank_agreed") and opt.get("rank_account",True))
     inventory(c, days, today)
     wave_sample(c, days, today)
 
@@ -176,6 +181,14 @@ def handle(c):
     if not c.get("profiles"):
         return {"panel":"请先选择并授权统计账号。"}
     event = c["event"]
+    if event=="on_task_done":
+        result=c["data"].get("result") or {}
+        if isinstance(result,dict) and result.get("rank_day"):
+            shared=c["shared"]
+            sent=shared.setdefault("rank_sent",{}).setdefault(result["rank_day"],[])
+            sent.extend(u for u in result["rank_ids"] if u in c["profiles"] and u not in sent)
+            shared.pop("upload_after",None)
+        return {}
     if event == "on_delivery":
         return {"log":"简报投递状态 "+str(c["data"].get("status"))}
     if event == "on_task_error":
@@ -204,7 +217,10 @@ def handle(c):
         return {"panel":"简报存储已满，当前采样未保存，请减少授权账号。"}
     shared["book"] = blob
     if event in ("on_panel","on_timer"):
-        return report(c, book, today)
+        out=report(c,book,today)
+        if event=="on_timer" and "job" not in out:
+            out.update(rank_job(c,book,today))
+        return out
     if event=="after_cast" and c["settings"]["refresh"] and c["mode"]=="enhance" and not c.get("debug"):
         res, state = c.get("resources",{}), c["state"]
         if res.get("expect") or res.get("refresh_stage") or c["data"].get("dry_run"):
@@ -214,4 +230,39 @@ def handle(c):
             if c["time"]-last >= 1800:
                 state[kind] = c["time"]
                 return {"request_snapshot":kind}
+    return {}
+
+
+def rank_job(c,book,today):
+    cfg,shared=c["settings"],c["shared"]
+    if (c.get("debug") or c.get("mode")!="enhance" or not cfg.get("rank_enabled")
+            or not cfg.get("rank_agreed")):
+        return {}
+    import datetime as dt
+    now=dt.datetime.fromtimestamp(c["time"],dt.timezone(dt.timedelta(hours=8)))
+    if today!=now.date() or time.strftime("%H:%M",time.localtime(c["time"]))!=now.strftime("%H:%M"):
+        return {"log":"全服榜需设备时区为北京时间，本轮未上传。"}
+    if shared.get("upload_after",0)>c["time"]:
+        return {}
+    finished=shared.setdefault("rank_sent",{})
+    for d in list(finished):
+        if d<str(today-7*DAY):
+            del finished[d]
+    for n in range(1,8):
+        if n==1 and (now.hour,now.minute)>=(7,55):
+            continue
+        d=str(today-DAY*n)
+        pending={}
+        for uid,profile in c["profiles"].items():
+            row=book.get(uid,{}).get(d,{})
+            opts=profile.get("settings",cfg)
+            if (uid in finished.get(d,[]) or not opts.get("rank_account",True)
+                    or not row.get("rank_ok") or row.get("partial") or not row.get("rods")):
+                continue
+            pending[uid]={k:row[k] for k in ("net","rods","coins","waves") if k in row}
+            if len(pending)==30:
+                break
+        if pending:
+            shared["upload_after"]=c["time"]+300
+            return {"job":{"kind":"rank_upload","day":d,"sample":pack(pending)}}
     return {}

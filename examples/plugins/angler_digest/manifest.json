@@ -1,7 +1,7 @@
 {
   "id": "angler_digest",
   "name": "钓鱼简报·日报周报",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "api_version": 5,
   "min_core_version": "8.0.0",
   "scope": "hybrid",
@@ -20,7 +20,8 @@
     "on_wave_change",
     "on_cast_notice",
     "on_effect_change",
-    "after_item_use"
+    "after_item_use",
+    "on_task_done"
   ],
   "permissions": [
     "read_stats",
@@ -42,11 +43,22 @@
   },
   "ui": {
     "version": 1,
-    "description": "各号自发时，每个账号只发自己的战绩和道具。额外汇总由一个非管理员发送，不重复列出道具。",
+    "description": "自愿参与全服榜，确认后才上传。每日零点上传昨日数据，日榜 08:00、周一周榜 08:30 在群 1126031316 展示。",
     "quick": [
       "$panel"
     ],
     "groups": [
+      {
+        "title": "全服排行榜 · 北京时间",
+        "fields": [
+          "rank_enabled",
+          "rank_agreed",
+          "rank_account",
+          "rank_alias",
+          "rank_nick",
+          "rank_fun"
+        ]
+      },
       {
         "title": "每日汇报",
         "fields": [
@@ -152,6 +164,9 @@
       },
       "weekly_clock": {
         "control": "time"
+      },
+      "rank_agreed": {
+        "hint": "上传日期、匿名标识、展示名、杆数、净收益、金币余额、红数与估算标记、非酋榜选项。保留30天，不含QQ号或背包。关闭不撤回已发消息。"
       }
     }
   }

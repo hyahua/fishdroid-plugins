@@ -148,6 +148,11 @@ def merge(ctx, rows, days):
 
 def run(ctx):
     j = ctx["job"]
+    if j.get("kind")=="rank_upload":
+        try:
+            return upload(ctx)
+        except Exception as exc:
+            return {"log":"全服榜上传失败，稍后重试 · "+type(exc).__name__}
     uid, group = j["sender"], j["group"]
     profiles = ctx["profiles"]
     if not set(j["ids"]).issubset(profiles) or (
@@ -414,3 +419,65 @@ def chunks(text):
         parts.append(text[:end])
         text = text[end:].lstrip("\n")
     return parts
+
+
+def upload_payload(ctx):
+    import hashlib,hmac,secrets
+    from datetime import datetime,timezone
+    j=ctx["job"]
+    cfg=ctx["settings"]
+    today=datetime.fromtimestamp(ctx["time"],timezone(timedelta(hours=8)))
+    day=date.fromisoformat(j["day"])
+    if (ctx.get("debug") or ctx.get("event")!="on_timer" or not cfg.get("rank_enabled")
+            or not cfg.get("rank_agreed") or not today.date()-7*DAY<=day<today.date()
+            or (day==today.date()-DAY and (today.hour,today.minute)>=(7,55))):
+        return [],[]
+    raw=json.loads(zlib.decompress(base64.b64decode(j["sample"])))
+    ids=[uid for uid in raw if uid in ctx["profiles"] and
+         ctx["profiles"][uid].get("settings",cfg).get("rank_account",True)]
+    if not ids:
+        return [],[]
+    rows={uid:{j["day"]:raw[uid]} for uid in ids}
+    merge(ctx,rows,{day})
+    path=Path(ctx["storage"])/"rank-private.bin"
+    if not path.exists():
+        import os
+        with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"wb") as f:
+            f.write(secrets.token_bytes(32))
+    key=path.read_bytes()
+    if len(key)!=32:
+        raise ValueError("local alias key")
+    batch=[]
+    for uid in ids:
+        info=ctx["profiles"][uid]
+        opt=info.get("settings",cfg)
+        alias=opt.get("rank_alias","").strip()
+        if not alias and opt.get("rank_nick"):
+            alias=info.get("nickname","")
+        alias=re.sub(r"[^A-Za-z0-9_\u3400-\u9fff·-]","",alias)[:12]
+        if re.search("[0-9]{5}",alias):
+            alias=""
+        r=raw[uid]
+        batch.append(dict(day=j["day"],token=hmac.new(key,uid.encode(),"sha256").hexdigest(),
+                          alias=alias,rods=r["rods"],net=r.get("net"),coins=r.get("coins"),
+                          red=r.get("count"),estimated=r.get("src")=="巨浪估算",
+                          fun=bool(opt.get("rank_fun"))))
+    return ids,batch
+
+
+def upload(ctx):
+    import ssl,http.client
+    ids,batch=upload_payload(ctx)
+    if not batch:
+        return {}
+    tls=ssl.create_default_context(cafile=str(Path(ctx["resources"])/"ranking.pem"))
+    client=http.client.HTTPSConnection("8.136.124.223",443,context=tls,timeout=8)
+    try:
+        client.request("POST","/rank/v1/daily",json.dumps(batch).encode(),{"Content-Type":"application/json"})
+        res=client.getresponse()
+        if res.status!=200 or json.loads(res.read(512)).get("accepted")!=len(ids):
+            raise ValueError("rejected")
+    finally:
+        client.close()
+    return {"result":{"rank_day":ctx["job"]["day"],"rank_ids":ids},
+            "log":f"全服榜已接收 {len(ids)} 份账号日统计"}
