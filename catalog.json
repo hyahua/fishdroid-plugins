@@ -531,7 +531,7 @@
     {
       "api_version": 4,
       "min_core_version": "8.0.2",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "name": "今日鱼获·完整版",
       "id": "fish_report",
       "scope": "hybrid",
@@ -593,8 +593,8 @@
         "window": "reel_to_cast",
         "enabled_setting": "auto_ocr"
       },
-      "size": 11052540,
-      "sha256": "1099a9f651d143b35d28b5ba35470ba125d1248e217be02632579aeae4d43ede",
+      "size": 11054094,
+      "sha256": "5a32baa4e91bbce8c0fb677746b22893e376e2af706f9e55c4f972bc495af5b2",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/fish_report.zip",
       "hot_reload": true,
       "requires_capabilities": {
@@ -751,7 +751,7 @@
       "api_version": 4,
       "id": "today_catch",
       "name": "今日鱼获·轻量版",
-      "version": "1.2.0",
+      "version": "1.2.2",
       "min_core_version": "6.0.0",
       "scope": "hybrid",
       "mode": "enhance",
@@ -803,8 +803,8 @@
           "hint": "按账号识别记录图昵称，只填写空值，已有昵称不覆盖。"
         }
       },
-      "size": 1355681,
-      "sha256": "065def0c3e24f02b47e5e103131a8d6cd4b10c0488b6a2c703d19a53871f3ee5",
+      "size": 1359490,
+      "sha256": "3463f9bd4e3feaee293272b559474f53442bea1457c4effc889ff685b3c3bdbf",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip"
     },
     {

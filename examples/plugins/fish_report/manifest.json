@@ -1,7 +1,7 @@
 {
   "api_version": 4,
   "min_core_version": "8.0.2",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "hot_reload": true,
   "name": "今日鱼获·完整版",
   "id": "fish_report",

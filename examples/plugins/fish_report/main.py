@@ -76,7 +76,13 @@ def handle(ctx):
         return {"job":job, "panel":"正在补录今日献祭"}
     if ctx["event"] in ("on_action", "on_query"):
         return identify(ctx)
-    return report(ctx)
+    result = report(ctx)
+    # Let normal daily jobs and cleanup run first. Backfill on the next idle tick.
+    if (not result and ctx["event"] == "on_timer" and not ctx.get("debug")
+            and ctx["time"] >= ctx["shared"].get("digest_next", 0)):
+        ctx["shared"]["digest_next"] = ctx["time"] + 1800
+        return {"job":{"kind":"digest_sync"}}
+    return result
 
 def accept_image(ctx):
     data = ctx["data"]

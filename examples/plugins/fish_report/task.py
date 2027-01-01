@@ -215,6 +215,7 @@ def scan(c, home, staged=None):
         db.register_image(sha,"",when,name)
         result.raw_text=""
         db.save_analysis(sha,result)
+        c["_digest_changed"] = [uid]
         count=sum(f.status=="ok" for f in result.fish)
         summary=uid[-4:]+" 鱼获 "+str(count)+" 条"
         if result.needs_review:
@@ -223,7 +224,7 @@ def scan(c, home, staged=None):
     return "，".join(results)
 
 
-def run(c):
+def _original_run(c):
     if c["event"] == "on_start":
         note = backfill_today(c)
         if c["job"].get("invalid_groups"):
@@ -397,3 +398,65 @@ def _run(c):
         result["ui"] = ui
     return result
 
+
+def _digest_counts(path, uid, days):
+    from contextlib import closing
+    from datetime import datetime, timedelta, timezone
+    import sqlite3
+    DAY = timedelta(days=1)
+    CN = timezone(timedelta(hours=8))
+    if not path.is_file():
+        return {}
+    start = datetime.combine(min(days), datetime.min.time()).timestamp()
+    end = datetime.combine(max(days)+DAY, datetime.min.time()).timestamp()
+    # Group locally by device day. Full stores ISO China time, Lite stores epoch seconds.
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True, timeout=0.25)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("PRAGMA trusted_schema=OFF")
+        bounds = [datetime.fromtimestamp(t,CN).isoformat(timespec="seconds") for t in (start,end)]
+        cursor = db.execute("""
+            SELECT date(occurred_at,'localtime'), COUNT(*), SUM(CASE WHEN rarity='神话' THEN 1 ELSE 0 END)
+            FROM fish_records WHERE status='ok' AND fish_name<>''
+            AND occurred_at>=? AND occurred_at<? GROUP BY 1
+        """, bounds)
+        return {day:[total,myth] for day,total,myth in cursor}
+
+
+def _export_digest(c, targets):
+    """Publish only daily [fish, myth] totals, never raw cards or identities."""
+    import json
+    import os
+    from datetime import date, timedelta
+    home = Path(c["storage"])
+    today = date.fromtimestamp(c["time"])
+    days = [today-timedelta(days=i) for i in range(14)]
+    failure = {}
+    for uid in targets:
+        if uid not in c["profiles"] or not re.fullmatch("[0-9]+", uid):
+            continue
+        try:
+            source = home / (uid + ".sqlite3")
+            totals = _digest_counts(source, uid, days)
+            folder = home / "digest-v1"
+            folder.mkdir(exist_ok=True)
+            dest = folder / (uid + ".json")
+            temp = dest.with_suffix(".tmp")
+            payload = dict(version=1, updated=int(c["time"]), days=totals)
+            temp.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf8")
+            os.replace(temp, dest)
+        except Exception as exc:
+            # An optional export must not roll back a catch or suppress a poster.
+            failure = {"log":"简报共享更新失败 " + type(exc).__name__}
+    return failure
+
+
+def run(c):
+    sync = c["job"].get("kind") == "digest_sync"
+    result = {} if sync else _original_run(c)
+    if not c.get("debug"):
+        targets = c["profiles"] if sync else c.get("_digest_changed", ())
+        if targets:
+            note = _export_digest(c, targets)
+            if note:
+                result["log"] = (result.get("log","") + " " + note["log"]).strip()
+    return result

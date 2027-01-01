@@ -2,7 +2,7 @@
   "api_version": 4,
   "id": "today_catch",
   "name": "今日鱼获·轻量版",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "min_core_version": "6.0.0",
   "scope": "hybrid",
   "mode": "enhance",

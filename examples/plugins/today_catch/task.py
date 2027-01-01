@@ -61,7 +61,7 @@ def parse(c):
     return owners.pop(), fish, amount("金币"), amount("经验")
 
 
-def run(c):
+def _original_run(c):
     home = Path(c["storage"])
     with closing(sqlite3.connect(home/"catch.sqlite3")) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS catches(uid TEXT, hash TEXT, ts REAL, gold INTEGER, xp INTEGER, PRIMARY KEY(uid,hash))")
@@ -78,6 +78,7 @@ def run(c):
                               (uid,d["sha256"],d["timestamp"],gold,xp)).rowcount:
                 return {"log":"重复图片已跳过"}
             db.executemany("INSERT INTO fish VALUES(?,?,?,?,?)", [(uid,d["sha256"],*f) for f in fish])
+            c["_digest_changed"] = [uid]
             msg = f"尾号 {uid[-4:]} · 新增 {len(fish)} 条 · 金币 {gold}"
             return {"log":msg,"panel":msg}
         return report(c, db, home)
@@ -141,3 +142,63 @@ def report(c, db, home):
     text = "\n".join(notes)
     return dict(log=text,panel=text,deliver=deliveries)
 
+
+def _digest_counts(path, uid, days):
+    from contextlib import closing
+    from datetime import datetime, timedelta, timezone
+    import sqlite3
+    DAY = timedelta(days=1)
+    if not path.is_file():
+        return {}
+    start = datetime.combine(min(days), datetime.min.time()).timestamp()
+    end = datetime.combine(max(days)+DAY, datetime.min.time()).timestamp()
+    # Group locally by device day. Full stores ISO China time, Lite stores epoch seconds.
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True, timeout=0.25)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("PRAGMA trusted_schema=OFF")
+        cursor = db.execute("""
+            SELECT date(ts,'unixepoch','localtime'), COUNT(*), SUM(CASE WHEN grade='神话' THEN 1 ELSE 0 END)
+            FROM fish JOIN catches USING(uid,hash)
+            WHERE uid=? AND ts>=? AND ts<? GROUP BY 1
+        """, (uid,start,end))
+        return {day:[total,myth] for day,total,myth in cursor}
+
+
+def _export_digest(c, targets):
+    """Publish only daily [fish, myth] totals, never raw cards or identities."""
+    import json
+    import os
+    from datetime import date, timedelta
+    home = Path(c["storage"])
+    today = date.fromtimestamp(c["time"])
+    days = [today-timedelta(days=i) for i in range(14)]
+    failure = {}
+    for uid in targets:
+        if uid not in c["profiles"] or not re.fullmatch("[0-9]+", uid):
+            continue
+        try:
+            source = home / "catch.sqlite3"
+            totals = _digest_counts(source, uid, days)
+            folder = home / "digest-v1"
+            folder.mkdir(exist_ok=True)
+            dest = folder / (uid + ".json")
+            temp = dest.with_suffix(".tmp")
+            payload = dict(version=1, updated=int(c["time"]), days=totals)
+            temp.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf8")
+            os.replace(temp, dest)
+        except Exception as exc:
+            # An optional export must not roll back a catch or suppress a poster.
+            failure = {"log":"简报共享更新失败 " + type(exc).__name__}
+    return failure
+
+
+def run(c):
+    sync = c["job"].get("kind") == "digest_sync"
+    result = {} if sync else _original_run(c)
+    if not c.get("debug"):
+        targets = c["profiles"] if sync else c.get("_digest_changed", ())
+        if targets:
+            note = _export_digest(c, targets)
+            if note:
+                result["log"] = (result.get("log","") + " " + note["log"]).strip()
+    return result

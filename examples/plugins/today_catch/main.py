@@ -41,7 +41,13 @@ def handle(ctx):
             if uid!=ctx["uid"] and name in {s.strip() for s in names}:
                 return dict(accepted=True,message="昵称重复，请核对 "+name)
         return dict(accepted=True,message="已保存 "+name,settings_patch={"nickname":name})
-    return report(ctx)
+    result = report(ctx)
+    # Let normal daily jobs and cleanup run first. Backfill on the next idle tick.
+    if (not result and ctx["event"] == "on_timer" and not ctx.get("debug")
+            and ctx["time"] >= ctx["shared"].get("digest_next", 0)):
+        ctx["shared"]["digest_next"] = ctx["time"] + 1800
+        return {"job":{"kind":"digest_sync"}}
+    return result
 
 def report(ctx):
     event = ctx["event"]
