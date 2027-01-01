@@ -1,0 +1,105 @@
+{
+  "game_name": {
+    "type": "string",
+    "scope": "account",
+    "label": "旧版游戏昵称（已停用）",
+    "default": ""
+  },
+  "scope_mode": {
+    "type": "select",
+    "scope": "global",
+    "label": "统计范围",
+    "options": [
+      "全部汇总",
+      "单个账号",
+      "汇总及逐号明细"
+    ],
+    "default": "全部汇总"
+  },
+  "target": {
+    "type": "string",
+    "scope": "global",
+    "label": "单号统计的 QQ（留空跟随发送号）",
+    "default": ""
+  },
+  "items": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "显示背包新增道具",
+    "default": true
+  },
+  "ocr": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "旧版独立识图（已停用）",
+    "default": false
+  },
+  "refresh": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "抛竿时按需申请记录和背包（各约半小时一次，需授权群 A）",
+    "default": false
+  },
+  "period": {
+    "type": "select",
+    "scope": "global",
+    "label": "面板报告时段",
+    "options": [
+      "今日",
+      "昨日",
+      "本周",
+      "上周"
+    ],
+    "default": "今日"
+  },
+  "operation": {
+    "type": "select",
+    "scope": "global",
+    "label": "执行查询时的操作",
+    "options": [
+      "仅预览",
+      "预览并发送"
+    ],
+    "default": "仅预览"
+  },
+  "channel": {
+    "type": "select",
+    "scope": "global",
+    "label": "发送到",
+    "options": [
+      "管理员私聊",
+      "群聊"
+    ],
+    "default": "管理员私聊"
+  },
+  "group_id": {
+    "type": "string",
+    "scope": "global",
+    "label": "接收群号（需本体放行）",
+    "default": ""
+  },
+  "sender": {
+    "type": "string",
+    "scope": "global",
+    "label": "定时发送账号 QQ（多账号必填，面板使用所选账号）",
+    "default": ""
+  },
+  "daily": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "每天发送昨日报告",
+    "default": false
+  },
+  "weekly": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "周一发送上周报告",
+    "default": false
+  },
+  "clock": {
+    "type": "string",
+    "scope": "global",
+    "label": "定时发送时间（本地 24 小时制 HH:mm）",
+    "default": "00:05"
+  }
+}

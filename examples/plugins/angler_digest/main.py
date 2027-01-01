@@ -1,0 +1,190 @@
+import base64
+import json
+import re
+import time
+import zlib
+from datetime import date, timedelta
+
+DAY = timedelta(days=1)
+
+
+def pack(obj):
+    raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()
+    return base64.b64encode(zlib.compress(raw, 3)).decode()
+
+
+def unpack(blob):
+    return json.loads(zlib.decompress(base64.b64decode(blob))) if blob else {}
+
+
+def local(ts):
+    return date.fromtimestamp(ts)
+
+
+def clean(value):
+    return re.sub(r"[\s\[\]]+", "", str(value))[:16]
+
+
+def inventory(c, days, today):
+    bag = c["account"].get("inventory") or {}
+    ts = bag.get("timestamp") or 0
+    state = c["state"]
+    if not bag.get("complete") or ts <= state.get("stamp", 0) or ts > c["time"] + 5:
+        return
+    counts, names = {}, {}
+    for item in bag["items"]:
+        key = str(item.get("id"))
+        held = item.get("held")
+        if not key.isdigit() or key in counts or type(held) != int or held < 0:
+            return
+        counts[key] = held
+        names[key] = clean(item.get("name") or "#" + key)
+    day = local(ts)
+    if today - 13 * DAY <= day <= today:
+        row = days.setdefault(str(day), {})
+        row["bag"] = ts
+        if state.get("stamp") and local(state["stamp"]) == day:
+            old = unpack(state["counts"])
+            gains = row.setdefault("g", {})
+            for key, num in counts.items():
+                delta = num - old.get(key, 0)
+                if delta > 0:
+                    name = names[key]
+                    gains[name] = gains.get(name, 0) + delta
+    state.update(stamp=ts, counts=pack(counts))
+
+
+def wave_sample(c, days, today):
+    layers = c["account"].get("wave")
+    if type(layers) is not int or not 0 <= layers <= 20:
+        return
+    state = c["state"]
+    previous = state.get("layers")
+    # Observe resets even when the host clears 104 without a wave-change event.
+    if c["event"] not in ("on_wave_change", "on_cast_notice", "on_effect_change", "on_bag_update"):
+        if layers <= 3 or (previous is not None and layers < previous):
+            state["layers"] = layers
+        return
+    state["layers"] = layers
+    row = days.setdefault(str(today), {})
+    row.setdefault("waves", 0)
+    if layers > 3 and (previous is None or layers > previous):
+        row["waves"] += 1
+
+
+def collect(c, book, today):
+    uid = c["uid"]
+    days = book.setdefault(uid, {})
+    stats = c["account"].get("today", {})
+    if stats.get("date") == str(today) and stats.get("records"):
+        row = days.setdefault(str(today), {})
+        row.update(net=stats["income"], rods=stats["casts"],
+                   partial=bool(stats.get("partial") or stats.get("anomaly")))
+    inventory(c, days, today)
+    wave_sample(c, days, today)
+
+
+def period_days(period, today):
+    if period in ("今日", "昨日"):
+        return [today if period == "今日" else today-DAY]
+    start = today - DAY * today.weekday()
+    if period == "上周":
+        start -= 7 * DAY
+    return [start + i*DAY for i in range(7) if start + i*DAY <= today]
+
+
+def report(c, book, today):
+    cfg, profiles = c["settings"], c["profiles"]
+    manual = c["event"] == "on_panel"
+    shared = c["shared"]
+    if manual:
+        periods = [cfg["period"]]
+        sender = c["uid"]
+    else:
+        if not (cfg["daily"] or cfg["weekly"]):
+            return {}
+        clock = cfg["clock"].strip()
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
+            return {"panel":"请按 HH:mm 填写发送时间"}
+        if time.strftime("%H:%M", time.localtime(c["time"])) < clock:
+            return {}
+        periods = [p for p,enabled in (("昨日",cfg["daily"]),("上周",cfg["weekly"] and today.weekday()==0))
+                   if enabled and shared.get(p) != str(today)]
+        if not periods:
+            return {}
+        sender = cfg["sender"].strip() or (next(iter(profiles)) if len(profiles)==1 else "")
+    if sender not in profiles:
+        return {"panel":"请选择已授权的发送账号，多账号定时发送需填写 QQ。"}
+    ids = sorted(profiles)
+    if cfg["scope_mode"] == "单个账号":
+        target = cfg["target"].strip() or sender
+        if target not in profiles:
+            return {"panel":"单号统计目标未授权，请核对 QQ。"}
+        ids = [target]
+    send = not manual or cfg["operation"]=="预览并发送"
+    group = cfg["group_id"].strip() if send and cfg["channel"]=="群聊" else ""
+    if send and cfg["channel"]=="群聊" and (not group.isdigit() or group not in profiles[sender]["cards"]):
+        return {"panel":"未发送，请核对发送账号的群 A/B 和插件群授权。"}
+    if send and c["mode"]!="enhance":
+        return {"panel":"发送需要增强模式。"}
+    if c.get("debug"):
+        return {"panel":"调试模式下不读取鱼获数据库或发送简报。"}
+    dates = {str(d) for period in periods for d in period_days(period, today)}
+    fields = {"net","rods","partial","waves","fish","myth"}
+    if cfg["items"]:
+        fields.add("g")
+    rows = {u:{d:{k:v for k,v in r.items() if k in fields}
+               for d,r in book.get(u,{}).items() if d in dates} for u in ids}
+    job = dict(sender=sender, group=group, send=send, ids=ids, periods=periods,
+               today=str(today), rows=pack(rows))
+    if len(json.dumps(job).encode())>4096:
+        return {"panel":"报告过长，未发送。请选择单号或关闭道具明细。"}
+    out = {"job":job, "panel":"正在汇总鱼获…"}
+    if not manual:
+        shared.update({p:str(today) for p in periods})
+    return out
+
+
+def handle(c):
+    if not c.get("profiles"):
+        return {"panel":"请先选择并授权统计账号。"}
+    event = c["event"]
+    if event == "on_delivery":
+        return {"log":"简报投递状态 "+str(c["data"].get("status"))}
+    if event == "on_task_error":
+        return {"panel":"简报任务失败，请检查插件日志并手动补发。"}
+    today = local(c["time"])
+    shared = c["shared"]
+    book = unpack(shared.get("book"))
+    cutoff = str(today-13*DAY)
+    for uid in list(book):
+        if uid not in c["profiles"]:
+            del book[uid]
+            continue
+        for day in list(book[uid]):
+            if day < cutoff:
+                del book[uid][day]
+            elif day < str(today-DAY):
+                book[uid][day].pop("seen", None)
+    if c["uid"]:
+        collect(c, book, today)
+    if event == "on_timer":
+        for uid, amount in c["data"].get("income", {}).items():
+            if uid in c["profiles"] and (amount or "net" in book.get(uid,{}).get(str(today),{})):
+                book.setdefault(uid, {}).setdefault(str(today), {})["net"] = amount
+    blob = pack(book)
+    if len(blob)>33000:
+        return {"panel":"简报存储已满，当前采样未保存，请减少授权账号。"}
+    shared["book"] = blob
+    if event in ("on_panel","on_timer"):
+        return report(c, book, today)
+    if event=="after_cast" and c["settings"]["refresh"] and c["mode"]=="enhance" and not c.get("debug"):
+        res, state = c.get("resources",{}), c["state"]
+        if res.get("expect") or res.get("refresh_stage") or c["data"].get("dry_run"):
+            return {}
+        for kind in ("record","bag"):
+            last = max(res.get("last_"+kind+"_ts") or 0, state.get(kind,0))
+            if c["time"]-last >= 1800:
+                state[kind] = c["time"]
+                return {"request_snapshot":kind}
+    return {}

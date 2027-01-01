@@ -1,0 +1,95 @@
+{
+  "id": "angler_digest",
+  "name": "钓鱼简报",
+  "version": "1.2.0",
+  "api_version": 5,
+  "min_core_version": "8.0.0",
+  "scope": "hybrid",
+  "mode": "enhance",
+  "storage": "persistent",
+  "interval": 60,
+  "events": [
+    "on_panel",
+    "on_timer",
+    "on_online",
+    "after_cast",
+    "on_record_update",
+    "on_bag_update",
+    "on_delivery",
+    "on_task_error",
+    "on_wave_change",
+    "on_cast_notice",
+    "on_effect_change",
+    "after_item_use"
+  ],
+  "permissions": [
+    "read_stats",
+    "read_bag",
+    "read_profile",
+    "panel",
+    "background_task",
+    "send_private",
+    "send_group",
+    "query_bag",
+    "query_record",
+    "read_resources",
+    "read_effects"
+  ],
+  "requires_capabilities": {
+    "item_inventory": 1,
+    "snapshot_scheduler": 1,
+    "plugin_ui": 1
+  },
+  "ui": {
+    "version": 1,
+    "description": "神话优先复用今日鱼获，缺少记录时按本体巨浪估算。默认仅预览。",
+    "quick": [
+      "$panel"
+    ],
+    "groups": [
+      {
+        "title": "报告内容",
+        "fields": [
+          "scope_mode",
+          "target",
+          "items",
+          "refresh"
+        ]
+      },
+      {
+        "title": "查看与发送",
+        "fields": [
+          "period",
+          "operation",
+          "channel",
+          "group_id",
+          "sender"
+        ]
+      },
+      {
+        "title": "定时推送",
+        "fields": [
+          "daily",
+          "weekly",
+          "clock"
+        ]
+      },
+      {
+        "title": "旧版兼容（以下设置已停用）",
+        "advanced": true,
+        "fields": [
+          "ocr",
+          "game_name"
+        ]
+      }
+    ],
+    "fields": {
+      "group_id": {
+        "when": {
+          "key": "channel",
+          "equals": "群聊"
+        }
+      }
+    }
+  }
+}

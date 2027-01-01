@@ -27,6 +27,12 @@
 
 完整版 1.4.1 与轻量版 1.2.2 均可向本机的钓鱼简报（`angler_digest` 1.2.0）共享最近 14 天的有效鱼获和神话鱼计数。启用任一版鱼获及简报，并授权相同账号即可。此功能对应 `angler_digest`，与上表的 `daily_board` 是两个不同插件。
 
+## 钓鱼简报 · 日报与周报
+
+[angler_digest 1.2.0 源码和安装说明](examples/plugins/angler_digest/) · [下载未签名 ZIP](https://github.com/hyahua/fishdroid-plugins/raw/main/examples/plugins/angler_digest.zip)
+
+适用于 FishAuto 8.0.0 起。支持单号、多账号汇总及逐号明细，统计净收益、杆数、神话鱼和背包新增。可预览日报和周报，定时发送到授权群聊或管理员私聊。默认仅预览。可与今日鱼获完整版 1.4.1 或轻量版 1.2.2 共享统计，无有效鱼获记录时按巨浪估算。此插件独立于上表中提供 `/简报` 指令的 `daily_board`。
+
 ## 今日鱼获 · 海报预览
 
 完整版保留默认图片和纯文字两种形式，使用 [Icons8](https://icons8.com) 道具图标。以下六款可选样式仅适用于轻量版。
