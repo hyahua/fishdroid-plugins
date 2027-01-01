@@ -1,7 +1,7 @@
 {
   "id": "angler_digest",
-  "name": "钓鱼简报",
-  "version": "1.2.0",
+  "name": "钓鱼简报·日报周报",
+  "version": "1.2.1",
   "api_version": 5,
   "min_core_version": "8.0.0",
   "scope": "hybrid",
