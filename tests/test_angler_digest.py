@@ -187,6 +187,61 @@ class TestDigest(unittest.TestCase):
         self.bag(3,5)
         self.assertIn("药水 ×5",self.preview())
 
+    def select(self,prefix,mask):
+        for bit,key in enumerate(("red","income","rods","items")):
+            field = "items" if prefix=="daily" and key=="items" else prefix+"_"+key
+            self.cfg[field]=bool(mask & (1<<bit))
+
+    def test_choices(self):
+        self.record(A,98,17)
+        self.wave(4)
+        self.bag(1,2)
+        self.bag(2,5)
+        self.cfg.update(operation="预览并发送",scope_mode="单个账号")
+        for prefix, period in (("daily","今日"),("weekly","本周")):
+            self.cfg["period"]=period
+            for mask in range(16):
+                with self.subTest(period=period,mask=mask):
+                    self.select(prefix,mask)
+                    result=self.call()
+                    if not mask:
+                        self.assertNotIn("job",result)
+                        self.assertIn("至少勾选",result["panel"])
+                        continue
+                    reply=self.run_job(result["job"])
+                    text=reply["panel"]
+                    self.assertEqual(text,reply["deliver"][0]["text"])
+                    for bit,words in enumerate((("神话 1","巨浪"),("净收益 98",),("杆数 17",),("药水 ×3","背包"))):
+                        for word in words:
+                            self.assertEqual(word in text,bool(mask & (1<<bit)))
+                    self.assertEqual("日均" in text, prefix=="weekly" and bool(mask & 7))
+
+    def test_independent_monday(self):
+        self.day=10
+        self.record(A,700,140)
+        self.wave(4)
+        self.day=11
+        self.cfg.update(daily=True,weekly=True,sender=A,scope_mode="单个账号")
+        self.select("daily",1)
+        self.select("weekly",6)
+        result=self.run_job(self.call("on_timer")["job"])
+        daily,weekly=result["panel"].split("【钓鱼周报】")
+        self.assertIn("神话 1",daily)
+        self.assertNotIn("收益",daily)
+        self.assertNotIn("杆数",daily)
+        self.assertNotIn("神话",weekly)
+        self.assertNotIn("巨浪",weekly)
+        self.assertIn("净收益 100.00 · 杆数 20.00",weekly)
+        self.assertNotIn("背包",result["panel"])
+
+    def test_empty_daily_does_not_block_weekly(self):
+        self.day=11
+        self.cfg.update(daily=True,weekly=True,sender=A)
+        self.select("daily",0)
+        self.select("weekly",4)
+        self.assertEqual(self.call("on_timer")["job"]["periods"],["上周"])
+        self.assertNotIn("job",self.call("on_timer"))
+
     def test_group(self):
         self.assertNotIn("deliver",self.run_job(self.call()["job"]))
         self.cfg.update(operation="预览并发送",channel="群聊",group_id="777")
@@ -223,6 +278,142 @@ class TestDigest(unittest.TestCase):
         self.assertIn("净收益 110 · 杆数 14",text)
         self.assertIn("小鱼",text)
         self.assertIn("小虾",text)
+
+    def routes(self):
+        self.day=11
+        self.cfg.update(daily=True,weekly=True,daily_route="各号自发＋汇总",weekly_route="各号自发＋汇总",
+                        weekly_items=True,channel="群聊",group_id="888",clock="00:05")
+        self.profiles[B]["cards"]={"888":"乙"}
+        (self.root/"config").mkdir(exist_ok=True)
+        (self.root/"config/plugin.json").write_text(json.dumps(dict(admin_ids=A)))
+        book={}
+        for uid,x in [(A,1),(B,2)]:
+            book[uid]={f"2027-01-{day:02}":dict(net=10000*x*day,rods=10*day,waves=x,
+                g={("药水" if uid==A else "宝箱"):day,"鳞片":1}) for day in range(4,11)}
+        self.shared["book"]=main.pack(book)
+
+    def timed(self):
+        return self.run_job(self.call("on_timer")["job"])
+
+    def test_own_and_extra(self):
+        self.routes()
+        result=self.timed()
+        self.assertEqual(self.call("on_timer"),{})
+        for u,own,other in [(A,"药水","宝箱"),(B,"宝箱","药水")]:
+            text="".join(d["text"] for d in result["deliver"] if d["uid"]==u and "全账号" not in d["text"])
+            self.assertNotIn(other,text)
+            self.assertIn(own+" ×10",text)
+            self.assertIn(own+" ×49",text)
+            self.assertIn("2 种道具，56 件",text)
+            self.assertIn("每日战绩",text)
+            self.assertIn("最赚一天：周日",text)
+            self.assertIn("每日平均",text)
+        extra=[d for d in result["deliver"] if "全账号" in d["text"]]
+        self.assertEqual(len(extra),2)
+        self.assertTrue(all(d["uid"]==B and d["group"]=="888" and "鳞片" not in d["text"] for d in extra))
+        self.assertIn("神话鱼：21 条",extra[1]["text"])
+        self.assertIn("净收益：147 万",extra[1]["text"])
+        self.assertIn("平均每红：46.67 杆",extra[1]["text"])
+
+    def test_explicit_admin_blocked(self):
+        self.routes()
+        self.cfg["summary_sender"]=A
+        result=self.timed()
+        self.assertIn("非管理员",result["panel"])
+        self.assertFalse(any("全账号" in d["text"] for d in result["deliver"]))
+
+    def test_account_admin_exclusion(self):
+        self.routes()
+        (self.root/"config/plugin.json").write_text(json.dumps(dict(admin_ids=A,accounts_json=json.dumps({A:dict(admin_qq=B)}))))
+        self.assertIn("非管理员",self.timed()["panel"])
+
+    def test_private_routing(self):
+        self.routes()
+        self.cfg.update(channel="管理员私聊",summary_sender=B)
+        result=self.timed()
+        self.assertTrue(all(d["to"]=="admins" for d in result["deliver"]))
+        self.assertEqual([d["uid"] for d in result["deliver"] if "全账号" in d["text"]],[B,B])
+
+    def test_fail_closed(self):
+        self.routes()
+        (self.root/"config/plugin.json").write_text("invalid")
+        result=self.timed()
+        self.assertIn("无法核实",result["panel"])
+        self.assertFalse(any("全账号" in d["text"] for d in result["deliver"]))
+
+    def test_items_only(self):
+        self.routes()
+        self.select("daily",8)
+        self.select("weekly",8)
+        self.cfg["daily_separate"]=True
+        result=self.timed()
+        self.assertEqual(len(result["deliver"]),4)
+        for d in result["deliver"]:
+            self.assertIn("鳞片",d["text"])
+            self.assertFalse(any(s in d["text"] for s in ("全账号","平均","杆数","神话","收益","每日战绩")))
+
+    def test_split_manual(self):
+        self.routes()
+        self.cfg.update(operation="预览并发送",period="昨日",daily_separate=True)
+        j=self.call("on_panel",A)["job"]
+        self.assertEqual(j["ids"],[A])
+        result=self.run_job(j)
+        self.assertEqual([d["uid"] for d in result["deliver"]],[A,A])
+        self.assertNotIn("药水",result["deliver"][0]["text"])
+        self.assertIn("药水",result["deliver"][1]["text"])
+        self.assertNotIn("全账号",result["panel"])
+
+    def test_separate_clocks(self):
+        self.routes()
+        self.cfg["weekly_clock"]="12:05"
+        self.assertEqual(self.call("on_timer")["job"]["periods"],["昨日"])
+        self.cfg["weekly_clock"]="11:55"
+        self.assertEqual(self.call("on_timer")["job"]["periods"],["上周"])
+
+    def test_unauthorized_group_dropped(self):
+        self.routes()
+        self.profiles[A]["cards"]={}
+        result=self.timed()
+        self.assertTrue(all(d["uid"]==B and "小鱼" not in d["text"] for d in result["deliver"]))
+
+    def test_zero_and_switches(self):
+        self.routes()
+        self.cfg.update(weekly_detail=False,weekly_rank=False,weekly_average=False,period="上周")
+        book=main.unpack(self.shared["book"])
+        for day in book[A].values():
+            day["waves"]=0
+        self.shared["book"]=main.pack(book)
+        panel=self.preview()
+        self.assertIn("平均每红：—",panel)
+        for label in ("每日平均","每日战绩","排行","红王"):
+            self.assertNotIn(label,panel)
+
+    def test_all_split_choices(self):
+        self.routes()
+        for prefix,period in (("weekly","上周"),("daily","昨日")):
+            self.cfg.update(period=period)
+            for mask in range(1,16):
+                self.select(prefix,mask)
+                text=self.preview()
+                for bit,word in enumerate(("神话鱼","净收益","杆数","鳞片")):
+                    self.assertEqual(word in text,bool(mask & (1<<bit)),(period,mask,text))
+                self.assertEqual("平均每红" in text,(mask & 5)==5)
+
+    def test_own_preview_only(self):
+        self.routes()
+        self.cfg.update(period="上周")
+        panel=self.preview()
+        self.assertIn("药水",panel)
+        self.assertNotIn("宝箱",panel)
+        self.assertIn("全账号钓鱼周报",panel)
+
+    def test_no_bad_ratio(self):
+        self.routes()
+        book=main.unpack(self.shared["book"])
+        book[A]["2027-01-05"].pop("waves")
+        self.shared["book"]=main.pack(book)
+        self.cfg.update(period="上周")
+        self.assertIn("平均每红：—",self.preview())
 
 if __name__=="__main__":
     unittest.main()

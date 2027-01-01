@@ -1,66 +1,139 @@
 {
-  "game_name": {
-    "type": "string",
-    "scope": "account",
-    "label": "旧版游戏昵称（已停用）",
-    "default": ""
-  },
-  "scope_mode": {
+  "daily_route": {
     "type": "select",
     "scope": "global",
-    "label": "统计范围",
+    "label": "发送方式",
     "options": [
-      "全部汇总",
-      "单个账号",
-      "汇总及逐号明细"
+      "统一发送",
+      "各号自发",
+      "各号自发＋汇总"
     ],
-    "default": "全部汇总"
+    "default": "统一发送"
   },
-  "target": {
-    "type": "string",
+  "daily_red": {
+    "type": "boolean",
     "scope": "global",
-    "label": "单号统计的 QQ（留空跟随发送号）",
-    "default": ""
+    "label": "红（神话鱼）",
+    "default": true
+  },
+  "daily_income": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "收益（金币净变化）",
+    "default": true
+  },
+  "daily_rods": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "杆数",
+    "default": true
   },
   "items": {
     "type": "boolean",
     "scope": "global",
-    "label": "显示背包新增道具",
+    "label": "今日获得道具",
     "default": true
   },
-  "ocr": {
+  "daily_ratio": {
     "type": "boolean",
     "scope": "global",
-    "label": "旧版独立识图（已停用）",
-    "default": false
+    "label": "平均每红杆数（需勾选红和杆数）",
+    "default": true
   },
-  "refresh": {
+  "daily_rank": {
     "type": "boolean",
     "scope": "global",
-    "label": "抛竿时按需申请记录和背包（各约半小时一次，需授权群 A）",
+    "label": "汇总排行榜",
+    "default": true
+  },
+  "daily_separate": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "道具另发一条（默认随个人日报）",
     "default": false
   },
-  "period": {
-    "type": "select",
+  "daily": {
+    "type": "boolean",
     "scope": "global",
-    "label": "面板报告时段",
-    "options": [
-      "今日",
-      "昨日",
-      "本周",
-      "上周"
-    ],
-    "default": "今日"
+    "label": "每天定时发送昨日报告",
+    "default": false
   },
-  "operation": {
+  "clock": {
+    "type": "string",
+    "scope": "global",
+    "label": "日报发送时间",
+    "default": "00:05"
+  },
+  "weekly_route": {
     "type": "select",
     "scope": "global",
-    "label": "执行查询时的操作",
+    "label": "发送方式",
     "options": [
-      "仅预览",
-      "预览并发送"
+      "统一发送",
+      "各号自发",
+      "各号自发＋汇总"
     ],
-    "default": "仅预览"
+    "default": "统一发送"
+  },
+  "weekly_red": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "红（神话鱼）",
+    "default": true
+  },
+  "weekly_income": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "收益（金币净变化）",
+    "default": true
+  },
+  "weekly_rods": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "杆数",
+    "default": true
+  },
+  "weekly_items": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "本周获得道具",
+    "default": true
+  },
+  "weekly_ratio": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "平均每红杆数（需勾选红和杆数）",
+    "default": true
+  },
+  "weekly_rank": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "汇总排行榜",
+    "default": true
+  },
+  "weekly_average": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "每日平均",
+    "default": true
+  },
+  "weekly_detail": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "个人每日战绩与最佳日",
+    "default": true
+  },
+  "weekly": {
+    "type": "boolean",
+    "scope": "global",
+    "label": "每周一定时发送上周报告",
+    "default": false
+  },
+  "weekly_clock": {
+    "type": "string",
+    "scope": "global",
+    "label": "周一发送时间（留空跟随日报）",
+    "default": ""
   },
   "channel": {
     "type": "select",
@@ -78,28 +151,73 @@
     "label": "接收群号（需本体放行）",
     "default": ""
   },
+  "summary_sender": {
+    "type": "string",
+    "scope": "global",
+    "label": "额外汇总发送号（留空自动选非管理员）",
+    "default": ""
+  },
+  "scope_mode": {
+    "type": "select",
+    "scope": "global",
+    "label": "统计范围",
+    "options": [
+      "全部汇总",
+      "单个账号",
+      "汇总及逐号明细"
+    ],
+    "default": "全部汇总"
+  },
+  "target": {
+    "type": "string",
+    "scope": "global",
+    "label": "统计账号（留空跟随发送账号）",
+    "default": ""
+  },
   "sender": {
     "type": "string",
     "scope": "global",
-    "label": "定时发送账号 QQ（多账号必填，面板使用所选账号）",
+    "label": "定时发送账号（多账号必选）",
     "default": ""
   },
-  "daily": {
+  "period": {
+    "type": "select",
+    "scope": "global",
+    "label": "面板报告时段",
+    "options": [
+      "今日",
+      "昨日",
+      "本周",
+      "上周"
+    ],
+    "default": "今日"
+  },
+  "operation": {
+    "type": "select",
+    "scope": "global",
+    "label": "手动操作（各号自发时只发送所选账号）",
+    "options": [
+      "仅预览",
+      "预览并发送"
+    ],
+    "default": "仅预览"
+  },
+  "refresh": {
     "type": "boolean",
     "scope": "global",
-    "label": "每天发送昨日报告",
+    "label": "抛竿时按需申请记录和背包（各约半小时一次，需授权群 A）",
     "default": false
   },
-  "weekly": {
-    "type": "boolean",
-    "scope": "global",
-    "label": "周一发送上周报告",
-    "default": false
-  },
-  "clock": {
+  "game_name": {
     "type": "string",
+    "scope": "account",
+    "label": "旧版游戏昵称（已停用）",
+    "default": ""
+  },
+  "ocr": {
+    "type": "boolean",
     "scope": "global",
-    "label": "定时发送时间（本地 24 小时制 HH:mm）",
-    "default": "00:05"
+    "label": "旧版独立识图（已停用）",
+    "default": false
   }
 }

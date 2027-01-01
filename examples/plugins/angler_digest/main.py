@@ -104,39 +104,66 @@ def report(c, book, today):
         if not (cfg["daily"] or cfg["weekly"]):
             return {}
         clock = cfg["clock"].strip()
-        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
-            return {"panel":"请按 HH:mm 填写发送时间"}
-        if time.strftime("%H:%M", time.localtime(c["time"])) < clock:
-            return {}
-        periods = [p for p,enabled in (("昨日",cfg["daily"]),("上周",cfg["weekly"] and today.weekday()==0))
-                   if enabled and shared.get(p) != str(today)]
+        now = time.strftime("%H:%M", time.localtime(c["time"]))
+        periods = []
+        for period,enabled,at in (("昨日",cfg["daily"],clock),
+                                  ("上周",cfg["weekly"] and today.weekday()==0,cfg["weekly_clock"].strip() or clock)):
+            if not enabled or shared.get(period)==str(today):
+                continue
+            if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d",at):
+                return {"panel":"请按 HH:mm 填写发送时间"}
+            if now>=at:
+                periods.append(period)
         if not periods:
             return {}
         sender = cfg["sender"].strip() or (next(iter(profiles)) if len(profiles)==1 else "")
-    if sender not in profiles:
+    selected = {}
+    for period in periods:
+        prefix = "weekly" if "周" in period else "daily"
+        keys = [k for k in ("red","income","rods","items")
+                if cfg["items" if prefix=="daily" and k=="items" else prefix+"_"+k]]
+        if keys:
+            selected[period] = keys
+    if not selected:
+        label = "每周" if "周" in periods[0] else "每日"
+        return {"panel":f"请在「{label}汇报」中至少勾选一项内容。"}
+    periods = list(selected)
+    routes = {period:cfg["weekly_route" if "周" in period else "daily_route"] for period in periods}
+    split = any(r != "统一发送" for r in routes.values())
+    unified = "统一发送" in routes.values()
+    if sender not in profiles and unified and not split:
         return {"panel":"请选择已授权的发送账号，多账号定时发送需填写 QQ。"}
     ids = sorted(profiles)
-    if cfg["scope_mode"] == "单个账号":
+    if not split and cfg["scope_mode"] == "单个账号":
         target = cfg["target"].strip() or sender
         if target not in profiles:
             return {"panel":"单号统计目标未授权，请核对 QQ。"}
         ids = [target]
+    if split and manual and sender not in profiles:
+        return {"panel":"请选择已授权的账号。"}
+    if split and manual and cfg["operation"]=="预览并发送":
+        ids = [sender]
     send = not manual or cfg["operation"]=="预览并发送"
     group = cfg["group_id"].strip() if send and cfg["channel"]=="群聊" else ""
-    if send and cfg["channel"]=="群聊" and (not group.isdigit() or group not in profiles[sender]["cards"]):
+    if send and cfg["channel"]=="群聊" and (not group.isdigit() or ((not split or manual) and group not in profiles[sender]["cards"])):
         return {"panel":"未发送，请核对发送账号的群 A/B 和插件群授权。"}
     if send and c["mode"]!="enhance":
         return {"panel":"发送需要增强模式。"}
     if c.get("debug"):
-        return {"panel":"调试模式下不读取鱼获数据库或发送简报。"}
-    dates = {str(d) for period in periods for d in period_days(period, today)}
-    fields = {"net","rods","partial","waves","fish","myth"}
-    if cfg["items"]:
-        fields.add("g")
-    rows = {u:{d:{k:v for k,v in r.items() if k in fields}
-               for d,r in book.get(u,{}).items() if d in dates} for u in ids}
+        return {"panel":"调试模式下不读取共享统计或发送简报。"}
+    columns = {"income":{"net","partial"}, "rods":{"rods","partial"},
+               "red":{"waves","fish","myth"}, "items":{"g"}}
+    fields = {}
+    for period, keys in selected.items():
+        keep = set().union(*(columns[k] for k in keys))
+        for day in period_days(period,today):
+            fields.setdefault(str(day),set()).update(keep)
+    rows = {u:{d:{k:v for k,v in r.items() if k in fields[d]}
+               for d,r in book.get(u,{}).items() if d in fields} for u in ids}
     job = dict(sender=sender, group=group, send=send, ids=ids, periods=periods,
-               today=str(today), rows=pack(rows))
+               selected=selected, today=str(today), rows=pack(rows))
+    if split:
+        job.update(routes=routes,manual=manual)
     if len(json.dumps(job).encode())>4096:
         return {"panel":"报告过长，未发送。请选择单号或关闭道具明细。"}
     out = {"job":job, "panel":"正在汇总鱼获…"}

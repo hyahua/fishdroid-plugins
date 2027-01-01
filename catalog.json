@@ -853,7 +853,7 @@
     {
       "id": "angler_digest",
       "name": "钓鱼简报·日报周报",
-      "version": "1.2.1",
+      "version": "1.4.0",
       "api_version": 5,
       "min_core_version": "8.0.0",
       "scope": "hybrid",
@@ -894,44 +894,73 @@
       },
       "ui": {
         "version": 1,
-        "description": "神话优先复用今日鱼获，缺少记录时按本体巨浪估算。默认仅预览。",
+        "description": "各号自发时，每个账号只发自己的战绩和道具。额外汇总由一个非管理员发送，不重复列出道具。",
         "quick": [
           "$panel"
         ],
         "groups": [
           {
-            "title": "报告内容",
+            "title": "每日汇报",
             "fields": [
-              "scope_mode",
-              "target",
+              "daily_route",
+              "daily_red",
+              "daily_income",
+              "daily_rods",
               "items",
-              "refresh"
-            ]
-          },
-          {
-            "title": "查看与发送",
-            "fields": [
-              "period",
-              "operation",
-              "channel",
-              "group_id",
-              "sender"
-            ]
-          },
-          {
-            "title": "定时推送",
-            "fields": [
+              "daily_ratio",
+              "daily_rank",
+              "daily_separate",
               "daily",
-              "weekly",
               "clock"
             ]
           },
           {
-            "title": "旧版兼容（以下设置已停用）",
+            "title": "每周汇报",
+            "fields": [
+              "weekly_route",
+              "weekly_red",
+              "weekly_income",
+              "weekly_rods",
+              "weekly_items",
+              "weekly_ratio",
+              "weekly_rank",
+              "weekly_average",
+              "weekly_detail",
+              "weekly",
+              "weekly_clock"
+            ]
+          },
+          {
+            "title": "发送目标与时间",
+            "fields": [
+              "channel",
+              "group_id",
+              "summary_sender"
+            ]
+          },
+          {
+            "title": "统一发送设置",
+            "fields": [
+              "scope_mode",
+              "target",
+              "sender"
+            ],
+            "advanced": true
+          },
+          {
+            "title": "手动查看",
+            "fields": [
+              "period",
+              "operation"
+            ]
+          },
+          {
+            "title": "采集与旧版设置",
             "advanced": true,
             "fields": [
-              "ocr",
-              "game_name"
+              "refresh",
+              "game_name",
+              "ocr"
             ]
           }
         ],
@@ -941,11 +970,45 @@
               "key": "channel",
               "equals": "群聊"
             }
+          },
+          "clock": {
+            "control": "time"
+          },
+          "sender": {
+            "control": "account"
+          },
+          "target": {
+            "control": "account",
+            "when": {
+              "key": "scope_mode",
+              "equals": "单个账号"
+            }
+          },
+          "period": {
+            "control": "style"
+          },
+          "channel": {
+            "control": "style"
+          },
+          "daily_route": {
+            "control": "style",
+            "hint": "选择各号自发或各号自发＋汇总使用新版排版。统一发送保留旧版格式。"
+          },
+          "weekly_route": {
+            "control": "style",
+            "hint": "选择各号自发或各号自发＋汇总使用新版排版。统一发送保留旧版格式。"
+          },
+          "summary_sender": {
+            "control": "account",
+            "hint": "仅用于各号自发＋汇总。排除 FishAuto 全局和账号管理员。指定号不可用时跳过汇总。"
+          },
+          "weekly_clock": {
+            "control": "time"
           }
         }
       },
-      "size": 10313,
-      "sha256": "1fd2ce65744ce037b57e0114906d8499de6380477a2d36302d83acfba8e76d36",
+      "size": 15257,
+      "sha256": "9da331db856a6461e3d2556433244efee503400fe2120efb3e083aa3b38e4df2",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/angler_digest.zip"
     },
     {
