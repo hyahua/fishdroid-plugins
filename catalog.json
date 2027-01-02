@@ -853,7 +853,7 @@
     {
       "id": "angler_digest",
       "name": "钓鱼简报·日报周报",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "api_version": 5,
       "min_core_version": "8.0.0",
       "scope": "hybrid",
@@ -861,6 +861,7 @@
       "storage": "persistent",
       "interval": 60,
       "events": [
+        "on_start",
         "on_panel",
         "on_timer",
         "on_online",
@@ -876,6 +877,7 @@
         "on_task_done"
       ],
       "permissions": [
+        "notify",
         "read_stats",
         "read_bag",
         "read_profile",
@@ -895,7 +897,7 @@
       },
       "ui": {
         "version": 1,
-        "description": "自愿参与全服榜，确认后才上传。每日零点上传昨日数据，日榜 08:00、周一周榜 08:30 在群 1126031316 展示。",
+        "description": "升级提示：全服榜默认开启，保留已保存的设置。启用后每天上传昨日战绩和金币余额，默认用本体昵称参加零红非酋榜等排名，在群 1126031316 公开。不参加请关闭「参与全服榜」。",
         "quick": [
           "$panel"
         ],
@@ -1018,12 +1020,12 @@
             "control": "time"
           },
           "rank_agreed": {
-            "hint": "上传日期、匿名标识、展示名、杆数、净收益、金币余额、红数与估算标记、非酋榜选项。保留30天，不含QQ号或背包。关闭不撤回已发消息。"
+            "hint": "默认开启。上传日期、账号代号、展示名、杆数、净收益、金币余额、红数与估算标记、非酋榜选项。保留30天。请检查昵称是否含个人信息。关闭不撤回已发消息。"
           }
         }
       },
-      "size": 19015,
-      "sha256": "1835a23ec359fca0d2ebb24129f8d6a48b2dc7d94ca729616a8ad45e60414f78",
+      "size": 19861,
+      "sha256": "3fc51b4dd97463a049b697ed29fe39026eb33b15d98bd107a2c59338139d9aa5",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/angler_digest.zip"
     },
     {

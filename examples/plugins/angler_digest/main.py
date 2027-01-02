@@ -196,10 +196,34 @@ def report(c, book, today):
     return out
 
 
+def rank_notice(c):
+    shared = c["shared"]
+    if c.get("debug") or shared.get("rank_notice_152"):
+        return {}
+    cfg = c["settings"]
+    accounts = [p.get("settings", cfg) for p in c["profiles"].values()]
+    active = [opt for opt in accounts if opt.get("rank_account", True)]
+    title = "钓鱼简报 1.5.2｜全服榜默认开启，已保存的选择保留。"
+    if not (cfg.get("rank_enabled") and cfg.get("rank_agreed") and active
+            and c.get("mode") == "enhance"):
+        status = "当前未启用上传。开启后将向群 1126031316 公开昵称、战绩和金币余额。"
+    else:
+        nick = sum(bool(opt.get("rank_nick")) and not opt.get("rank_alias", "").strip()
+                   for opt in active)
+        fun = sum(bool(opt.get("rank_fun")) for opt in active)
+        status = (f"当前 {len(active)} 个账号参榜，{nick} 个优先用本体昵称，{fun} 个参加零红非酋榜。"
+                  "零点起上传昨日统计，群 1126031316 将公开展示名、收益、杆数、神话鱼和金币余额。")
+    text = title + status + "请在「钓鱼简报 → 全服排行榜」检查昵称或关闭「参与全服榜」停止上传。"
+    shared["rank_notice_152"] = True
+    return {"notify": text, "panel": text}
+
+
 def handle(c):
     if not c.get("profiles"):
         return {"panel":"请先选择并授权统计账号。"}
     event = c["event"]
+    if event == "on_start":
+        return rank_notice(c)
     if event=="on_task_done":
         result=c["data"].get("result") or {}
         if isinstance(result,dict) and result.get("rank_day"):

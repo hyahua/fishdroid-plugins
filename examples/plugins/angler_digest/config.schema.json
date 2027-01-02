@@ -227,8 +227,8 @@
     "type": "boolean"
   },
   "rank_agreed": {
-    "label": "我同意上传以下统计并在群 1126031316 公开排名",
-    "default": false,
+    "label": "自动上传统计并在群 1126031316 公开排名",
+    "default": true,
     "scope": "global",
     "type": "boolean"
   },
@@ -239,20 +239,20 @@
     "type": "boolean"
   },
   "rank_alias": {
-    "label": "排行昵称（留空使用匿名代号）",
+    "label": "排行昵称（留空按下方设置使用本体昵称或匿名代号）",
     "default": "",
     "scope": "account",
     "type": "string"
   },
   "rank_nick": {
     "label": "未填排行昵称时使用本体昵称",
-    "default": false,
+    "default": true,
     "scope": "account",
     "type": "boolean"
   },
   "rank_fun": {
     "label": "参加零红非酋榜",
-    "default": false,
+    "default": true,
     "scope": "account",
     "type": "boolean"
   }

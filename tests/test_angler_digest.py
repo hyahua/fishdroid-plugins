@@ -51,6 +51,12 @@ class TestDigest(unittest.TestCase):
         self.assertIn("净收益 630 · 杆数 140 · 神话 7",text)
         self.assertIn("净收益 90.00 · 杆数 20.00 · 神话 1.00",text)
         j=self.call("on_timer")["job"]
+        # At noon yesterday's deadline has passed. Only the older upload may run.
+        upload=self.call("on_timer")["job"]
+        self.assertEqual(set(upload),{"kind","day","sample"})
+        self.assertEqual((upload["kind"],upload["day"]),("rank_upload","2027-01-09"))
+        self.assertEqual(main.unpack(upload["sample"]),{
+            A:dict(net=100,rods=18,waves=1), B:dict(net=-10,rods=2)})
         self.assertEqual(self.call("on_timer"),{})
         msg=self.run_job(j)["deliver"][0]
         self.assertEqual(msg["to"],"admins")
