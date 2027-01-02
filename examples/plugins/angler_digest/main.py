@@ -25,11 +25,25 @@ def clean(value):
     return re.sub(r"[\s\[\]]+", "", str(value))[:16]
 
 
+def confirmed_use(c, today):
+    if c["event"] != "after_item_use" or c.get("debug") or c["data"].get("dry_run"):
+        return
+    state = c["state"]
+    key = str(c["data"].get("item", ""))
+    if not key.isdigit() or not state.get("stamp") or local(state["stamp"]) != today:
+        return
+    # The host confirms one unit per cmd_use, even for multi-cast effects.
+    pending = state.setdefault("used", {})
+    pending[key] = pending.get(key, 0) + 1
+    state["used_at"] = c["time"]
+
+
 def inventory(c, days, today):
     bag = c["account"].get("inventory") or {}
     ts = bag.get("timestamp") or 0
     state = c["state"]
-    if not bag.get("complete") or ts <= state.get("stamp", 0) or ts > c["time"] + 5:
+    if (not bag.get("complete") or ts <= state.get("stamp", 0) or ts > c["time"] + 5
+            or ts < state.get("used_at", 0)):
         return
     counts, names = {}, {}
     for item in bag["items"]:
@@ -46,12 +60,16 @@ def inventory(c, days, today):
         if state.get("stamp") and local(state["stamp"]) == day:
             old = unpack(state["counts"])
             gains = row.setdefault("g", {})
-            for key, num in counts.items():
-                delta = num - old.get(key, 0)
+            used = state.get("used", {})
+            old_names = unpack(state.get("bag_names")) if used else {}
+            for key in sorted(counts.keys() | used.keys()):
+                delta = counts.get(key, 0) - old.get(key, 0) + used.get(key, 0)
                 if delta > 0:
-                    name = names[key]
+                    name = names.get(key) or old_names.get(key) or "#" + key
                     gains[name] = gains.get(name, 0) + delta
-    state.update(stamp=ts, counts=pack(counts))
+    state.pop("used", None)
+    state.pop("used_at", None)
+    state.update(stamp=ts, counts=pack(counts), bag_names=pack(names))
 
 
 def wave_sample(c, days, today):
@@ -86,6 +104,7 @@ def collect(c, book, today):
         opt=c["profiles"][uid].get("settings",cfg)
         row["rank_ok"]=bool(cfg.get("rank_enabled") and cfg.get("rank_agreed") and opt.get("rank_account",True))
     inventory(c, days, today)
+    confirmed_use(c, today)
     wave_sample(c, days, today)
 
 

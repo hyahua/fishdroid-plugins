@@ -12,7 +12,7 @@
 | [今日鱼获·轻量版](examples/plugins/today_catch/) | 6.0.0 | 1.2.2 · 共享 OCR、六款海报、定时日报 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/today_catch.zip) |
 | [诗词献祭](examples/plugins/poetry_offering/) | 6.4.0 | 1.2.0 · 内置 300 句，支持自定义词库与排除项，跨账号共用，零点刷新 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/poetry_offering.zip) |
 | [抛收竿策略示例](examples/plugins/strategy_demo/) | 6.0.0 | 直接收竿、短延时、普通竿、替换倒转和动态超时 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/strategy_demo.zip) |
-| [钓鱼简报·日报周报](examples/plugins/angler_digest/) | 8.0.0 | 1.5.0 · 个人日报、周报、道具累计与自愿参与的全服七榜 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/angler_digest.zip) |
+| [钓鱼简报·日报周报](examples/plugins/angler_digest/) | 8.0.0 | 1.5.1 · 个人日报、周报、按成功使用回执补算道具新增与自愿参与的全服七榜 | [下载签名包](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/angler_digest.zip) |
 | [钓鱼简报](examples/plugins/daily_board/) | 5.32.0 | 发送 `/简报` 或 `钓鱼简报`，在总览查看收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/daily_board.zip) |
 | [问候指令](examples/plugins/hello_fish/) | 5.30.0 | 配置回复文字，发送 `/问好` 测试 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/hello_fish.zip) |
 | [今日收益合计](examples/plugins/income_sum/) | 5.30.0 | 每分钟在插件日志显示授权账号的收益合计 | [下载 ZIP](https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/income_sum.zip) |
@@ -26,11 +26,11 @@
 
 两版均支持自动对应昵称。升级后请确认账号、群授权和回图开关，再保存启用。
 
-完整版 1.4.1 与轻量版 1.2.2 均可向本机的钓鱼简报（`angler_digest` 1.5.0）共享最近 14 天的有效鱼获和神话鱼计数。启用任一版鱼获及简报，并授权相同账号即可。此功能对应 `angler_digest`，与上表的 `daily_board` 是两个不同插件。
+完整版 1.4.1 与轻量版 1.2.2 均可向本机的钓鱼简报（`angler_digest` 1.5.1）共享最近 14 天的有效鱼获和神话鱼计数。启用任一版鱼获及简报，并授权相同账号即可。此功能对应 `angler_digest`，与上表的 `daily_board` 是两个不同插件。
 
 ## 钓鱼简报 · 日报与周报
 
-[其他脚本接入全服排行榜](docs/排行榜接入.md) · [angler_digest 1.5.0 源码和安装说明](examples/plugins/angler_digest/) · [下载签名 ZIP](https://github.com/hyahua/fishdroid-plugins/raw/main/examples/plugins/angler_digest.zip)
+[其他脚本接入全服排行榜](docs/排行榜接入.md) · [angler_digest 1.5.1 源码和安装说明](examples/plugins/angler_digest/) · [下载签名 ZIP](https://github.com/hyahua/fishdroid-plugins/raw/main/examples/plugins/angler_digest.zip)
 
 适用于 FishAuto 8.0.0 起。日报和周报可分别选择各号自发，个人周报包含每日战绩、平均每红杆数和道具累计。可由非管理员账号另发汇总及排行。可预览日报和周报，定时发送到授权群聊或管理员私聊。默认仅预览。可与今日鱼获完整版 1.4.1 或轻量版 1.2.2 共享统计，无有效鱼获记录时按巨浪估算。此插件独立于上表中提供 `/简报` 指令的 `daily_board`。
 

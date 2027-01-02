@@ -853,7 +853,7 @@
     {
       "id": "angler_digest",
       "name": "钓鱼简报·日报周报",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "api_version": 5,
       "min_core_version": "8.0.0",
       "scope": "hybrid",
@@ -1022,8 +1022,8 @@
           }
         }
       },
-      "size": 18649,
-      "sha256": "3df8479d462d4e4b00de8306fc99b65e0889e82ce8e71094fc1ff59979c036b3",
+      "size": 19015,
+      "sha256": "1835a23ec359fca0d2ebb24129f8d6a48b2dc7d94ca729616a8ad45e60414f78",
       "url": "https://raw.githubusercontent.com/hyahua/fishdroid-plugins/main/examples/plugins/angler_digest.zip"
     },
     {

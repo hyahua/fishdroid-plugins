@@ -172,6 +172,66 @@ class TestDigest(unittest.TestCase):
         self.call("on_bag_update",inventory=dict(complete=complete,timestamp=datetime(2027,1,self.day,h).timestamp(),
            items=[dict(id=1,name="药水",held=n)] if n else []))
 
+    def use(self, n=1, uid=A):
+        for _ in range(n):
+            self.call("after_item_use", uid, dict(item="1", dry_run=False))
+
+    def test_consumed_between_snapshots(self):
+        self.bag(1,10)
+        self.use(5)
+        self.bag(12,8)
+        self.assertIn("药水 ×3", self.preview())
+        self.bag(12,8)
+        self.assertIn("药水 ×3", self.preview())
+
+    def test_only_confirmed_real_use(self):
+        self.bag(1,10)
+        self.call("on_item_failed", data=dict(item="1"))
+        self.call("after_item_use", data=dict(item="1",dry_run=True))
+        self.call("after_item_use", data={})
+        self.use(2)
+        self.bag(12,8)
+        self.assertNotIn("药水 ×",self.preview())
+
+    def test_consumed_to_zero(self):
+        self.bag(1,2)
+        self.use(5)
+        self.bag(12,0)
+        self.assertIn("药水 ×3",self.preview())
+
+    def test_incomplete_and_old_bag_keep_receipts(self):
+        self.bag(1,10)
+        self.use(3)
+        self.bag(2,20)
+        self.bag(12,9,False)
+        self.bag(12,9)
+        self.assertIn("药水 ×2",self.preview())
+
+    def test_receipts_reset_each_day(self):
+        self.bag(1,10)
+        self.use(4)
+        self.day+=1
+        self.use(2)
+        self.bag(1,10)
+        self.bag(2,10)
+        self.assertNotIn("药水 ×",self.preview())
+
+    def test_accounts_and_item_ids(self):
+        self.bag(1,10)
+        self.states[B]=dict(self.states[A])
+        self.use(5,B)
+        self.call("after_item_use",data=dict(item="2",dry_run=False))
+        self.bag(12,10)
+        self.assertNotIn("药水 ×",self.preview())
+
+    def test_weekly_consumption(self):
+        for self.day in (4,5):
+            self.bag(1,10)
+            self.use(2)
+            self.bag(12,10)
+        self.cfg["period"]="本周"
+        self.assertIn("药水 ×4",self.preview())
+
     def test_bag(self):
         self.bag(1,10)
         self.bag(2,0,False)
